@@ -1,0 +1,33 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+
+# testing
+/coverage
+/playwright-report
+/test-results
+
+# env
+.env
+.env.*
+!.env.example
+
+# vercel
+.vercel
+
+# misc
+.DS_Store
+*.pem
+*.log
+tsconfig.tsbuildinfo
+
+# iot build outputs
+/iot/firmware/.pio
+/iot/simulator/node_modules
+/iot/bridge/node_modules
+

@@ -1,0 +1,256 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { CheckCircle2, CreditCard, QrCode } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { useI18n } from "@/lib/i18n/provider";
+import { LOCALES } from "@/lib/i18n";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { StaffSection } from "@/components/settings/StaffSection";
+import type { Locale, Shop, ShopRole } from "@/types/database";
+
+interface SettingsClientProps {
+  shop: Shop;
+  role: ShopRole;
+  isWritable: boolean;
+  trialDaysLeft: number;
+}
+
+export function SettingsClient({
+  shop,
+  role,
+  isWritable,
+  trialDaysLeft,
+}: SettingsClientProps) {
+  const { locale, setLocale, t } = useI18n();
+  const isOwner = role === "owner";
+
+  const [name, setName] = useState(shop.name);
+  const [nameLocal, setNameLocal] = useState(shop.name_local ?? "");
+  const [phone, setPhone] = useState(shop.phone);
+  const [address, setAddress] = useState(shop.address ?? "");
+  const [upiId, setUpiId] = useState(shop.upi_id ?? "");
+  const [upiPayeeName, setUpiPayeeName] = useState(shop.upi_payee_name ?? shop.name);
+  const [acceptPublicOrders, setAcceptPublicOrders] = useState(shop.accept_public_orders);
+  const [allowDelivery, setAllowDelivery] = useState(shop.allow_delivery);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [subscribing, setSubscribing] = useState(false);
+
+  async function handleSaveShop(e: React.FormEvent) {
+    e.preventDefault();
+    if (!isOwner) return;
+    setError(null);
+    setSaved(false);
+    setSaving(true);
+    try {
+      const supabase = createClient();
+      const { error: updateErr } = await supabase
+        .from("shops")
+        .update({
+          name: name.trim(),
+          name_local: nameLocal.trim() || null,
+          phone: phone.trim(),
+          address: address.trim() || null,
+          upi_id: upiId.trim() || null,
+          upi_payee_name: upiPayeeName.trim() || name.trim(),
+          accept_public_orders: acceptPublicOrders,
+          allow_delivery: allowDelivery,
+          default_locale: locale,
+        })
+        .eq("id", shop.id);
+      if (updateErr) throw updateErr;
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save settings");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleSubscribe() {
+    setError(null);
+    setSubscribing(true);
+    try {
+      const res = await fetch("/api/payments/razorpay/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shop_id: shop.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not create Razorpay subscription");
+      if (data.short_url) {
+        window.location.href = data.short_url;
+      } else {
+        setSaved(true);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Subscription error");
+    } finally {
+      setSubscribing(false);
+    }
+  }
+
+  return (
+    <div className="space-y-5 max-w-2xl">
+      <h2 className="text-xl font-extrabold text-slate-900">{t("settings.title")}</h2>
+
+      {/* QR Poster Shortcut */}
+      <Link
+        href="/settings/qr"
+        className="flex items-center justify-between rounded-2xl border border-teal-200 bg-teal-50 p-4 hover:bg-teal-100/70 transition"
+      >
+        <div className="flex items-center gap-3">
+          <QrCode className="h-6 w-6 text-teal-700" />
+          <div>
+            <p className="text-sm font-bold text-teal-950">Printable Shop QR Poster</p>
+            <p className="text-xs text-teal-800">
+              Customers scan to order at <code>/s/{shop.slug}</code>
+            </p>
+          </div>
+        </div>
+        <span className="text-sm font-bold text-teal-800">Open →</span>
+      </Link>
+
+      {/* Language selector */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+        <h3 className="text-sm font-bold text-slate-900">{t("settings.languagePref")}</h3>
+        <div className="flex gap-2">
+          {LOCALES.map((loc) => (
+            <button
+              key={loc.code}
+              type="button"
+              onClick={() => setLocale(loc.code as Locale)}
+              className={`rounded-xl border px-4 py-2.5 text-sm font-semibold min-h-[44px] ${
+                locale === loc.code
+                  ? "border-teal-700 bg-teal-50 text-teal-800"
+                  : "border-slate-300 bg-white text-slate-700"
+              }`}
+            >
+              {loc.nativeLabel}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Subscription & Razorpay */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900">{t("settings.plan")}</h3>
+            <p className="text-sm text-slate-700 mt-0.5">
+              Status: <strong className="uppercase">{shop.subscription_status}</strong>
+              {shop.subscription_status === "trialing" && ` · ${trialDaysLeft} days left`}
+            </p>
+            <p className="text-xs text-slate-500">
+              ₹299/month per shop · Secured via Razorpay Subscriptions & webhook verification.
+              {!isWritable && " (Read-only mode active)"}
+            </p>
+          </div>
+          {isOwner && shop.subscription_status !== "active" && (
+            <Button onClick={handleSubscribe} disabled={subscribing}>
+              <CreditCard className="h-4 w-4" />
+              <span>{subscribing ? "Opening..." : "Subscribe ₹299/mo"}</span>
+            </Button>
+          )}
+        </div>
+      </section>
+
+      {/* Shop & UPI details */}
+      <form
+        onSubmit={handleSaveShop}
+        className="rounded-2xl border border-slate-200 bg-white p-4 space-y-4"
+      >
+        <h3 className="text-sm font-bold text-slate-900">{t("settings.shopInfo")}</h3>
+
+        {error && (
+          <p className="rounded-xl bg-red-50 border border-red-200 p-2.5 text-xs font-medium text-red-700">
+            {error}
+          </p>
+        )}
+        {saved && (
+          <p className="flex items-center gap-1.5 rounded-xl bg-teal-50 border border-teal-200 p-2.5 text-xs font-medium text-teal-800">
+            <CheckCircle2 className="h-4 w-4" />
+            {t("settings.saved")}
+          </p>
+        )}
+
+        <Input
+          label={t("onboarding.shopName")}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          disabled={!isOwner}
+          required
+        />
+        <Input
+          label={t("onboarding.shopNameLocal")}
+          value={nameLocal}
+          onChange={(e) => setNameLocal(e.target.value)}
+          disabled={!isOwner}
+        />
+        <Input
+          label={t("onboarding.phone")}
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          disabled={!isOwner}
+          required
+        />
+        <Input
+          label={t("onboarding.address")}
+          value={address}
+          onChange={(e) => setAddress(e.target.value)}
+          disabled={!isOwner}
+        />
+
+        <div className="border-t border-slate-100 pt-4 space-y-3">
+          <h3 className="text-sm font-bold text-slate-900">{t("settings.upiInfo")}</h3>
+          <Input
+            label={t("onboarding.upiId")}
+            value={upiId}
+            onChange={(e) => setUpiId(e.target.value)}
+            disabled={!isOwner}
+            placeholder="shopname@okaxis"
+          />
+          <Input
+            label="UPI Payee Name"
+            value={upiPayeeName}
+            onChange={(e) => setUpiPayeeName(e.target.value)}
+            disabled={!isOwner}
+          />
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={acceptPublicOrders}
+              disabled={!isOwner}
+              onChange={(e) => setAcceptPublicOrders(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-teal-700"
+            />
+            <span>Accept public QR orders</span>
+          </label>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={allowDelivery}
+              disabled={!isOwner}
+              onChange={(e) => setAllowDelivery(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-teal-700"
+            />
+            <span>Offer home delivery option</span>
+          </label>
+        </div>
+
+        {isOwner && (
+          <Button type="submit" disabled={saving}>
+            {saving ? t("common.loading") : t("common.save")}
+          </Button>
+        )}
+      </form>
+
+      {isOwner && <StaffSection shopId={shop.id} isWritable={isWritable} />}
+    </div>
+  );
+}

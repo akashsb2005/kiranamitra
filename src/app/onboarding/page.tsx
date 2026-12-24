@@ -1,0 +1,207 @@
+"use client";
+
+import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import { AlertCircle, Store } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { useI18n } from "@/lib/i18n/provider";
+import { shopOnboardingSchema } from "@/lib/validation/schemas";
+import { slugify } from "@/lib/utils";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import type { Locale } from "@/types/database";
+
+export default function OnboardingPage() {
+  const router = useRouter();
+  const { locale, setLocale, t } = useI18n();
+  const [name, setName] = useState("");
+  const [nameLocal, setNameLocal] = useState("");
+  const [slug, setSlug] = useState("");
+  const [slugTouched, setSlugTouched] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [upiId, setUpiId] = useState("");
+  const [city, setCity] = useState("");
+  const [pincode, setPincode] = useState("");
+  const [address, setAddress] = useState("");
+  const [defaultLocale, setDefaultLocale] = useState<Locale>(locale);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function handleNameChange(value: string) {
+    setName(value);
+    if (!slugTouched) {
+      setSlug(slugify(value));
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+
+    const parsed = shopOnboardingSchema.safeParse({
+      name,
+      name_local: nameLocal,
+      slug,
+      phone,
+      default_locale: defaultLocale,
+      address,
+      city,
+      pincode,
+      upi_id: upiId,
+    });
+
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message || "Please check the form fields.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const supabase = createClient();
+      const { error: rpcError } = await supabase.rpc("create_shop_with_owner", {
+        p_name: parsed.data.name,
+        p_slug: parsed.data.slug,
+        p_phone: parsed.data.phone,
+        p_default_locale: parsed.data.default_locale,
+        p_name_local: parsed.data.name_local || null,
+        p_address: parsed.data.address || null,
+        p_city: parsed.data.city || null,
+        p_pincode: parsed.data.pincode || null,
+        p_upi_id: parsed.data.upi_id || null,
+      });
+
+      if (rpcError) {
+        if (rpcError.message.includes("duplicate key") || rpcError.message.includes("slug")) {
+          throw new Error("That shop link is already taken. Try adding your area name.");
+        }
+        throw rpcError;
+      }
+
+      setLocale(parsed.data.default_locale);
+      router.push("/dashboard");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create shop");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200 bg-white">
+        <div className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white">
+            <Store className="h-4 w-4" />
+          </div>
+          <span className="text-sm font-bold text-slate-900">{t("app.name")}</span>
+        </div>
+        <LanguageSwitcher />
+      </div>
+
+      <div className="flex-1 px-4 py-8">
+        <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h1 className="text-xl font-extrabold text-slate-900">{t("onboarding.title")}</h1>
+          <p className="mt-1 text-sm text-slate-600">{t("onboarding.subtitle")}</p>
+
+          {error && (
+            <div className="mt-4 flex gap-2 rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-medium text-red-700">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <Input
+              label={t("onboarding.shopName")}
+              value={name}
+              onChange={(e) => handleNameChange(e.target.value)}
+              required
+              placeholder="Sri Lakshmi Provision Store"
+            />
+
+            <Input
+              label={`${t("onboarding.shopNameLocal")} (${t("common.optional")})`}
+              value={nameLocal}
+              onChange={(e) => setNameLocal(e.target.value)}
+              placeholder="ಶ್ರೀ ಲಕ್ಷ್ಮಿ ಪ್ರಾವಿಷನ್ ಸ್ಟೋರ್"
+            />
+
+            <Input
+              label={t("onboarding.shopSlug")}
+              value={slug}
+              onChange={(e) => {
+                setSlugTouched(true);
+                setSlug(slugify(e.target.value));
+              }}
+              required
+              hint={`Your QR link: /s/${slug || "your-shop"}`}
+              placeholder="sri-lakshmi-jayanagar"
+            />
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label={t("onboarding.phone")}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                required
+                inputMode="tel"
+                placeholder="9845012345"
+              />
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  {t("onboarding.defaultLanguage")}
+                </label>
+                <select
+                  value={defaultLocale}
+                  onChange={(e) => setDefaultLocale(e.target.value as Locale)}
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+                >
+                  <option value="en">English</option>
+                  <option value="kn">ಕನ್ನಡ (Kannada)</option>
+                </select>
+              </div>
+            </div>
+
+            <Input
+              label={`${t("onboarding.upiId")} (${t("common.optional")})`}
+              value={upiId}
+              onChange={(e) => setUpiId(e.target.value)}
+              placeholder="lakshmistore@okaxis"
+            />
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label={`${t("onboarding.city")} (${t("common.optional")})`}
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                placeholder="Bengaluru"
+              />
+              <Input
+                label={`${t("onboarding.pincode")} (${t("common.optional")})`}
+                value={pincode}
+                onChange={(e) => setPincode(e.target.value)}
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="560011"
+              />
+            </div>
+
+            <Input
+              label={`${t("onboarding.address")} (${t("common.optional")})`}
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="4th Block, Jayanagar"
+            />
+
+            <Button type="submit" size="lg" className="w-full" disabled={loading}>
+              {loading ? t("common.loading") : t("onboarding.submit")}
+            </Button>
+          </form>
+        </div>
+      </div>
+    </div>
+  );
+}
+
