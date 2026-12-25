@@ -14,6 +14,7 @@ import type { Locale } from "@/types/database";
 export default function OnboardingPage() {
   const { locale, setLocale, t } = useI18n();
   const [checkingExisting, setCheckingExisting] = useState(true);
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [nameLocal, setNameLocal] = useState("");
   const [slug, setSlug] = useState("");
@@ -49,6 +50,7 @@ export default function OnboardingPage() {
           window.location.assign("/login");
           return;
         }
+        if (active) setSignedInEmail(user.email ?? null);
 
         if (!allowNew) {
           const { data: membership } = await supabase
@@ -167,6 +169,26 @@ export default function OnboardingPage() {
         <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <h1 className="text-xl font-extrabold text-slate-900">{t("onboarding.title")}</h1>
           <p className="mt-1 text-sm text-slate-600">{t("onboarding.subtitle")}</p>
+
+          {signedInEmail && (
+            <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+              <span className="truncate text-slate-600">
+                Signed in as <strong className="text-slate-900">{signedInEmail}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  const supabase = createClient();
+                  await supabase.auth.signOut({ scope: "local" });
+                  document.cookie = "kirana_active_shop_id=; path=/; max-age=0; SameSite=Lax";
+                  window.location.assign("/login");
+                }}
+                className="shrink-0 font-bold text-teal-700 hover:underline"
+              >
+                Switch account
+              </button>
+            </div>
+          )}
 
           {error && (
             <div className="mt-4 flex gap-2 rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-medium text-red-700">
