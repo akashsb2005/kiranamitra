@@ -59,6 +59,8 @@ export interface Shop {
   allow_negative_stock: boolean;
   staff_can_confirm_payment: boolean;
   gst_inclusive?: boolean;
+  theme_preset?: string | null;
+  theme_bg_url?: string | null;
   subscription_status: SubscriptionStatus;
   trial_ends_at: string;
   current_period_end: string | null;

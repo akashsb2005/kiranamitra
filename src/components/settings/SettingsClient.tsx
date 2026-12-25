@@ -9,6 +9,7 @@ import { LOCALES } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { StaffSection } from "@/components/settings/StaffSection";
+import { ThemePickerSection } from "@/components/settings/ThemePickerSection";
 import type { Locale, Shop, ShopRole } from "@/types/database";
 
 interface SettingsClientProps {
@@ -119,7 +120,16 @@ export function SettingsClient({
       </Link>
 
       {/* Language selector */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+      {isOwner && (
+        <ThemePickerSection
+          shopId={shop.id}
+          initialPreset={shop.theme_preset}
+          initialBgUrl={shop.theme_bg_url}
+          isWritable={isWritable}
+        />
+      )}
+
+      <section className="card-3d rounded-2xl p-4 space-y-3">
         <h3 className="text-sm font-bold text-slate-900">{t("settings.languagePref")}</h3>
         <div className="flex gap-2">
           {LOCALES.map((loc) => (

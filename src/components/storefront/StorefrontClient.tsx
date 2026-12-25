@@ -11,6 +11,7 @@ import {
   OrderTrackerClient,
   type TrackedOrderPayload,
 } from "@/components/storefront/OrderTrackerClient";
+import { getShopTheme, getThemeBackgroundStyle } from "@/lib/themes";
 import type { PublicCatalogProduct } from "@/types/database";
 
 interface PublicShopInfo {
@@ -23,6 +24,8 @@ interface PublicShopInfo {
   allow_delivery: boolean;
   accept_public_orders: boolean;
   default_locale: "en" | "kn";
+  theme_preset?: string | null;
+  theme_bg_url?: string | null;
 }
 
 export function StorefrontClient({
@@ -214,9 +217,22 @@ export function StorefrontClient({
     );
   }
 
+  const theme = getShopTheme(shop.theme_preset);
+  const bgStyle = getThemeBackgroundStyle(shop.theme_preset, shop.theme_bg_url);
+
   return (
-    <div className="min-h-screen bg-slate-50 pb-24">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white px-4 py-3">
+    <div className="relative min-h-screen pb-24 overflow-x-clip" style={bgStyle}>
+      <div
+        aria-hidden
+        className="ambient-orb fixed -top-24 -left-24 h-72 w-72 rounded-full blur-3xl opacity-70"
+        style={{ background: theme.orbA }}
+      />
+      <div
+        aria-hidden
+        className="ambient-orb fixed bottom-10 -right-24 h-72 w-72 rounded-full blur-3xl opacity-70"
+        style={{ background: theme.orbB, animationDelay: "-5s" }}
+      />
+      <header className="sticky top-0 z-20 border-b border-white/60 glass-bar px-4 py-3 shadow-xs">
         <div className="mx-auto flex max-w-2xl items-center gap-2.5">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white shrink-0">
             <Store className="h-5 w-5" />
@@ -230,7 +246,7 @@ export function StorefrontClient({
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl p-4 space-y-4">
+      <main className="relative z-10 mx-auto max-w-2xl p-4 space-y-4 scene-3d">
         {recentOrder && (
           <OrderTrackButton
             href={`/s/${shop.slug}/order/${recentOrder.order_id}`}
@@ -251,7 +267,7 @@ export function StorefrontClient({
             return (
               <div
                 key={p.id}
-                className="flex flex-col rounded-2xl border border-slate-200 bg-white p-3"
+                className="card-3d flex flex-col rounded-2xl p-3"
               >
                 {p.image_url && (
                   // eslint-disable-next-line @next/next/no-img-element

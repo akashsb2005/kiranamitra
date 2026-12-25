@@ -15,6 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { formatINR, formatQty } from "@/lib/money";
+import { getShopTheme, getThemeBackgroundStyle } from "@/lib/themes";
 import { Button } from "@/components/ui/Button";
 import type { FulfillmentType, OrderPaymentMethod, OrderStatus, PaymentStatus } from "@/types/database";
 
@@ -24,6 +25,8 @@ export interface TrackedOrderPayload {
     name_local: string | null;
     slug: string;
     phone: string;
+    theme_preset?: string | null;
+    theme_bg_url?: string | null;
   };
   order: {
     order_id: string;
@@ -441,9 +444,25 @@ export function OrderTrackerClient({
 
   if (compact) return content;
 
+  const theme = getShopTheme(shop.theme_preset);
+  const bgStyle = getThemeBackgroundStyle(shop.theme_preset, shop.theme_bg_url);
+
   return (
-    <div className="min-h-screen bg-slate-50 p-4 flex items-center justify-center">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div
+      className="relative min-h-screen p-4 flex items-center justify-center overflow-x-clip scene-3d"
+      style={bgStyle}
+    >
+      <div
+        aria-hidden
+        className="ambient-orb fixed -top-24 -left-24 h-72 w-72 rounded-full blur-3xl opacity-70"
+        style={{ background: theme.orbA }}
+      />
+      <div
+        aria-hidden
+        className="ambient-orb fixed bottom-0 -right-24 h-72 w-72 rounded-full blur-3xl opacity-70"
+        style={{ background: theme.orbB, animationDelay: "-5s" }}
+      />
+      <div className="relative z-10 w-full max-w-md card-3d rounded-3xl p-5">
         {content}
       </div>
     </div>

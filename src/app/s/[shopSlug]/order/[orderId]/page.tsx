@@ -23,7 +23,7 @@ export default async function OrderStatusPage({
   const admin = createAdminSupabaseClient();
   const { data: shop } = await admin
     .from("shops")
-    .select("id, name, name_local, slug, phone, upi_id, upi_payee_name")
+    .select("id, name, name_local, slug, phone, upi_id, upi_payee_name, theme_preset, theme_bg_url")
     .eq("slug", shopSlug.toLowerCase())
     .eq("is_active", true)
     .maybeSingle();
@@ -64,6 +64,8 @@ export default async function OrderStatusPage({
       name_local: shop.name_local,
       slug: shop.slug,
       phone: shop.phone,
+      theme_preset: shop.theme_preset,
+      theme_bg_url: shop.theme_bg_url,
     },
     order: {
       order_id: order.id,

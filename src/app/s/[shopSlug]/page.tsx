@@ -23,7 +23,7 @@ export default async function PublicShopPage({
   const { data: shopData } = await admin
     .from("shops")
     .select(
-      "id, name, name_local, slug, phone, address, allow_pickup, allow_delivery, accept_public_orders, default_locale, is_active, subscription_status, trial_ends_at, current_period_end, grace_until"
+      "id, name, name_local, slug, phone, address, allow_pickup, allow_delivery, accept_public_orders, default_locale, theme_preset, theme_bg_url, is_active, subscription_status, trial_ends_at, current_period_end, grace_until"
     )
     .eq("slug", shopSlug.toLowerCase())
     .eq("is_active", true)
@@ -55,6 +55,8 @@ export default async function PublicShopPage({
         allow_delivery: shop.allow_delivery,
         accept_public_orders: shop.accept_public_orders,
         default_locale: shop.default_locale,
+        theme_preset: shop.theme_preset,
+        theme_bg_url: shop.theme_bg_url,
       }}
       products={(products ?? []) as PublicCatalogProduct[]}
       isUnavailable={isUnavailable}

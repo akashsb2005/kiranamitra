@@ -23,6 +23,7 @@ import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { AlertsBell } from "@/components/AlertsBell";
 import { createClient } from "@/lib/supabase/client";
 import { cn, isEnvConfigured } from "@/lib/utils";
+import { getShopTheme, getThemeBackgroundStyle } from "@/lib/themes";
 import type { ShopRole } from "@/types/database";
 
 interface AppShellProps {
@@ -33,6 +34,8 @@ interface AppShellProps {
   isWritable: boolean;
   trialDaysLeft: number;
   subscriptionStatus: string;
+  themePreset?: string | null;
+  themeBgUrl?: string | null;
   children: React.ReactNode;
 }
 
@@ -64,12 +67,16 @@ export function AppShell({
   isWritable,
   trialDaysLeft,
   subscriptionStatus,
+  themePreset,
+  themeBgUrl,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { locale, t } = useI18n();
   const [online, setOnline] = useState(true);
+  const theme = getShopTheme(themePreset);
+  const bgStyle = getThemeBackgroundStyle(themePreset, themeBgUrl);
 
   useEffect(() => {
     setOnline(navigator.onLine);
@@ -95,9 +102,24 @@ export function AppShell({
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
+    <div
+      className="relative min-h-screen flex flex-col md:flex-row overflow-x-clip"
+      style={bgStyle}
+    >
+      {/* Subtle GPU-friendly 3D floating ambient depth orbs */}
+      <div
+        aria-hidden
+        className="ambient-orb fixed -top-24 -left-24 h-72 w-72 rounded-full blur-3xl opacity-70 no-print"
+        style={{ background: theme.orbA }}
+      />
+      <div
+        aria-hidden
+        className="ambient-orb fixed bottom-10 -right-24 h-80 w-80 rounded-full blur-3xl opacity-70 no-print"
+        style={{ background: theme.orbB, animationDelay: "-5s" }}
+      />
+
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:w-60 md:flex-col md:border-r md:border-slate-200 md:bg-white md:sticky md:top-0 md:h-screen no-print">
+      <aside className="relative z-10 hidden md:flex md:w-60 md:flex-col md:border-r md:border-white/60 glass-bar md:sticky md:top-0 md:h-screen shadow-sm no-print">
         <div className="flex items-center gap-2.5 border-b border-slate-100 px-4 py-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-700 text-white shrink-0">
             <Store className="h-5 w-5" />
@@ -153,9 +175,9 @@ export function AppShell({
       </aside>
 
       {/* Main Column */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="relative z-10 flex-1 flex flex-col min-w-0">
         {/* Top Header */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 backdrop-blur px-4 py-3 md:px-6 no-print">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/60 glass-bar px-4 py-3 md:px-6 shadow-xs no-print">
           <div className="flex items-center gap-2 min-w-0">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-700 text-white md:hidden shrink-0">
               <Store className="h-4 w-4" />

@@ -85,59 +85,68 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h2 className="text-xl font-extrabold text-slate-900">{t("dashboard.welcome")}</h2>
-        <p className="mt-1 text-xs text-slate-500">{t("dashboard.phaseNotice")}</p>
+    <div className="space-y-6 scene-3d">
+      <div className="card-3d rounded-3xl p-5 flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+            {t("dashboard.welcome")}
+          </h2>
+          <p className="mt-1 text-xs text-slate-600">{t("dashboard.phaseNotice")}</p>
+        </div>
+        <div className="hidden sm:flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-500 text-white shadow-lg shadow-teal-700/25 shrink-0">
+          <Package className="h-6 w-6" />
+        </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {/* 3D Glass KPI Cards */}
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
             <div
               key={kpi.label}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
+              className="card-3d rounded-2xl p-4"
             >
-              <div className={`inline-flex h-9 w-9 items-center justify-center rounded-xl ${kpi.tone}`}>
-                <Icon className="h-4 w-4" />
+              <div className={`inline-flex h-10 w-10 items-center justify-center rounded-xl shadow-xs ${kpi.tone}`}>
+                <Icon className="h-5 w-5" />
               </div>
-              <p className="mt-3 text-2xl font-extrabold text-slate-900">{kpi.value}</p>
-              <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
+              <p className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+                {kpi.value}
+              </p>
+              <p className="text-xs font-semibold text-slate-500">{kpi.label}</p>
             </div>
           );
         })}
       </div>
 
       {/* Quick Actions */}
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         <h3 className="text-sm font-bold text-slate-800">{t("dashboard.quickActions")}</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Link
             href="/billing"
-            className="flex items-center gap-2.5 rounded-2xl bg-teal-700 px-4 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-teal-800 min-h-[54px]"
+            className="flex items-center gap-2.5 rounded-2xl bg-gradient-to-br from-teal-700 to-teal-600 px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-teal-800/20 hover:-translate-y-0.5 transition min-h-[56px]"
           >
             <IndianRupee className="h-5 w-5 shrink-0" />
             <span>{t("nav.billing")}</span>
           </Link>
           <Link
             href="/orders"
-            className="flex items-center gap-2.5 rounded-2xl bg-amber-500 px-4 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-amber-600 min-h-[54px]"
+            className="flex items-center gap-2.5 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 px-4 py-3.5 text-sm font-bold text-white shadow-md shadow-amber-700/20 hover:-translate-y-0.5 transition min-h-[56px]"
           >
             <Package className="h-5 w-5 shrink-0" />
             <span>{t("nav.orders")}</span>
           </Link>
           <Link
             href="/stock-in"
-            className="flex items-center gap-2.5 rounded-2xl border border-slate-300 bg-white px-4 py-3.5 text-sm font-bold text-slate-800 hover:bg-slate-50 min-h-[54px]"
+            className="card-3d flex items-center gap-2.5 rounded-2xl px-4 py-3.5 text-sm font-bold text-slate-800 min-h-[56px]"
           >
             <PackagePlus className="h-5 w-5 text-teal-700 shrink-0" />
             <span>{t("dashboard.receiveStock")}</span>
           </Link>
           <Link
             href="/products?new=1"
-            className="flex items-center gap-2.5 rounded-2xl border border-slate-300 bg-white px-4 py-3.5 text-sm font-bold text-slate-800 hover:bg-slate-50 min-h-[54px]"
+            className="card-3d flex items-center gap-2.5 rounded-2xl px-4 py-3.5 text-sm font-bold text-slate-800 min-h-[56px]"
           >
             <Plus className="h-5 w-5 text-teal-700 shrink-0" />
             <span>{t("dashboard.addProduct")}</span>
@@ -145,14 +154,14 @@ export default async function DashboardPage() {
         </div>
         <Link
           href="/reports"
-          className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+          className="card-3d flex items-center justify-between rounded-2xl px-4 py-3.5 text-xs font-bold text-emerald-900 border-emerald-200/70"
         >
           <span>View Profit, GST, Date-Range History &amp; Export CSV →</span>
         </Link>
       </div>
 
       {/* Recent Incoming Stock */}
-      <section className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+      <section className="card-3d rounded-2xl overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
           <h3 className="text-sm font-bold text-slate-900">{t("dashboard.recentBatches")}</h3>
           <Link href="/stock-in" className="text-xs font-semibold text-teal-700 hover:underline">

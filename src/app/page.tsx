@@ -16,8 +16,24 @@ export default async function LandingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div
+      className="relative min-h-screen flex flex-col overflow-x-clip"
+      style={{
+        backgroundImage:
+          "radial-gradient(at 10% 15%, rgba(20, 184, 166, 0.2) 0px, transparent 48%), radial-gradient(at 90% 25%, rgba(245, 158, 11, 0.16) 0px, transparent 45%), radial-gradient(at 50% 90%, rgba(99, 102, 241, 0.14) 0px, transparent 48%), linear-gradient(135deg, #f0fdfa 0%, #f8fafc 55%, #eef2ff 100%)",
+      }}
+    >
+      <div
+        aria-hidden
+        className="ambient-orb fixed -top-24 -left-24 h-80 w-80 rounded-full bg-teal-400/20 blur-3xl"
+      />
+      <div
+        aria-hidden
+        className="ambient-orb fixed bottom-0 -right-24 h-80 w-80 rounded-full bg-amber-400/20 blur-3xl"
+        style={{ animationDelay: "-5s" }}
+      />
+
+      <header className="sticky top-0 z-20 border-b border-white/60 glass-bar shadow-xs">
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white">
@@ -37,7 +53,7 @@ export default async function LandingPage() {
         </div>
       </header>
 
-      <main className="flex-1">
+      <main className="relative z-10 flex-1 scene-3d">
         <section className="mx-auto max-w-5xl px-4 py-12 md:py-20 text-center">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
             <ShieldCheck className="h-3.5 w-3.5" />
@@ -73,9 +89,9 @@ export default async function LandingPage() {
               return (
                 <div
                   key={feat.title}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+                  className="card-3d rounded-2xl p-5"
                 >
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-teal-600 to-emerald-500 text-white shadow-md shadow-teal-700/20">
                     <Icon className="h-5 w-5" />
                   </div>
                   <h2 className="mt-3 text-base font-bold text-slate-900">{feat.title}</h2>
@@ -87,7 +103,7 @@ export default async function LandingPage() {
         </section>
 
         <section className="mx-auto max-w-md px-4 pb-16">
-          <div className="rounded-2xl border-2 border-teal-700 bg-white p-6 text-center shadow-sm">
+          <div className="card-3d rounded-3xl border-2 border-teal-600/60 p-7 text-center">
             <p className="text-xs font-bold uppercase tracking-wider text-teal-700">
               {t("landing.priceTitle")}
             </p>
