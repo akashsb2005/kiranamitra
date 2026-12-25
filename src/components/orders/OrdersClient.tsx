@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Bell, CheckCircle2, ClipboardList, Phone, XCircle } from "lucide-react";
+import { Bell, CheckCircle2, ClipboardList, MessageCircle, Phone, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatINR, formatQty } from "@/lib/money";
+import { buildOrderStatusMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/Button";
 import type { Order, OrderStatus } from "@/types/database";
 
@@ -30,10 +31,14 @@ function playChime() {
 
 export function OrdersClient({
   shopId,
+  shopName,
+  shopSlug,
   isWritable,
   initialOrders,
 }: {
   shopId: string;
+  shopName: string;
+  shopSlug: string;
   isWritable: boolean;
   initialOrders: Order[];
 }) {
@@ -282,6 +287,29 @@ export function OrdersClient({
                     Complete
                   </Button>
                 )}
+
+                <a
+                  href={buildWhatsAppUrl(
+                    order.customer_phone,
+                    buildOrderStatusMessage({
+                      shopName,
+                      customerName: order.customer_name,
+                      orderNumber: order.order_number,
+                      status: order.status,
+                      paymentStatus: order.payment_status,
+                      totalAmount: Number(order.total_amount),
+                      trackingUrl:
+                        typeof window !== "undefined"
+                          ? `${window.location.origin}/s/${shopSlug}/order/${order.id}`
+                          : `/s/${shopSlug}/order/${order.id}`,
+                    })
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-700 min-h-[36px]"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" /> Notify Customer
+                </a>
               </div>
             </div>
           ))}

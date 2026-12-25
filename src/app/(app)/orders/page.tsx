@@ -18,6 +18,8 @@ export default async function OrdersPage() {
   return (
     <OrdersClient
       shopId={ctx.shop.id}
+      shopName={ctx.shop.name}
+      shopSlug={ctx.shop.slug}
       isWritable={ctx.isWritable}
       initialOrders={(orders ?? []) as Order[]}
     />

@@ -5,6 +5,7 @@ import path from "node:path";
 import { buildUpiPayUri, cashProvider, manualUpiProvider } from "@/lib/payments";
 import {
   buildBillReceiptMessage,
+  buildOrderStatusMessage,
   buildUdhaarReminderMessage,
   buildWhatsAppUrl,
 } from "@/lib/whatsapp";
@@ -104,6 +105,20 @@ describe("Phase 2: Billing & Udhaar validation + WhatsApp", () => {
     });
     expect(receiptMsg).toContain("BILL-00012");
     expect(receiptMsg).toContain("Udhaar added");
+
+    const statusMsg = buildOrderStatusMessage({
+      shopName: "Sri Lakshmi Store",
+      customerName: "Ramesh",
+      orderNumber: "ORD-0042",
+      status: "ready",
+      paymentStatus: "paid",
+      totalAmount: 149.5,
+      trackingUrl: "https://example.in/s/sri-lakshmi/order/abc",
+    });
+    expect(statusMsg).toContain("ORD-0042");
+    expect(statusMsg).toContain("READY");
+    expect(statusMsg).toContain("Confirmed");
+    expect(statusMsg).toContain("https://example.in/s/sri-lakshmi/order/abc");
   });
 });
 

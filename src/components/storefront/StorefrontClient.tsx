@@ -1,11 +1,16 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Copy, Minus, Plus, ShoppingBag, Store } from "lucide-react";
+import { Minus, Plus, ShoppingBag, Store } from "lucide-react";
 import { calcLineTotal, formatINR, formatQty, roundMoney, roundQty } from "@/lib/money";
 import { generateIdempotencyKey } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import {
+  OrderTrackButton,
+  OrderTrackerClient,
+  type TrackedOrderPayload,
+} from "@/components/storefront/OrderTrackerClient";
 import type { PublicCatalogProduct } from "@/types/database";
 
 interface PublicShopInfo {
@@ -18,18 +23,6 @@ interface PublicShopInfo {
   allow_delivery: boolean;
   accept_public_orders: boolean;
   default_locale: "en" | "kn";
-}
-
-interface PlacedOrderResult {
-  order_number: string;
-  total_amount: number;
-  payment_method: "upi" | "cash";
-  payment_status: string;
-  payment: {
-    upiUri?: string;
-    upiId?: string;
-    note: string;
-  };
 }
 
 export function StorefrontClient({
@@ -51,22 +44,22 @@ export function StorefrontClient({
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [placed, setPlaced] = useState<PlacedOrderResult | null>(null);
-  const [upiQrDataUrl, setUpiQrDataUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState<string | null>(null);
+  const [tracked, setTracked] = useState<TrackedOrderPayload | null>(null);
+  const [recentOrder, setRecentOrder] = useState<{
+    order_id: string;
+    order_number: string;
+  } | null>(null);
+
+  const storageKey = `kirana_last_order_${shop.slug}`;
 
   useEffect(() => {
-    const uri = placed?.payment.upiUri;
-    if (!uri) {
-      setUpiQrDataUrl(null);
-      return;
+    try {
+      const saved = window.localStorage.getItem(storageKey);
+      if (saved) setRecentOrder(JSON.parse(saved));
+    } catch {
+      // Ignore storage errors
     }
-    import("qrcode").then((QRCode) => {
-      QRCode.toDataURL(uri, { width: 220, margin: 1 })
-        .then(setUpiQrDataUrl)
-        .catch(() => setUpiQrDataUrl(null));
-    });
-  }, [placed]);
+  }, [storageKey]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -108,16 +101,6 @@ export function StorefrontClient({
     });
   }
 
-  async function copyText(label: string, text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(label);
-      setTimeout(() => setCopied(null), 1800);
-    } catch {
-      // Ignore clipboard failures
-    }
-  }
-
   async function handlePlaceOrder(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -128,6 +111,13 @@ export function StorefrontClient({
 
     setSubmitting(true);
     try {
+      const submittedItems = cartItems.map((i) => ({
+        name: i.product.name,
+        unit: i.product.unit,
+        qty: i.qty,
+        line_total: calcLineTotal(i.qty, Number(i.product.sell_price)),
+      }));
+
       const res = await fetch(`/api/public/shops/${shop.slug}/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -147,12 +137,42 @@ export function StorefrontClient({
       if (!res.ok) {
         throw new Error(data.error || "Could not place order");
       }
-      setPlaced({
-        order_number: data.order.order_number,
-        total_amount: Number(data.order.total_amount),
-        payment_method: data.order.payment_method,
-        payment_status: data.order.payment_status,
-        payment: data.payment,
+
+      const nowIso = new Date().toISOString();
+      const savedRef = {
+        order_id: data.order.order_id as string,
+        order_number: data.order.order_number as string,
+      };
+      setRecentOrder(savedRef);
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(savedRef));
+      } catch {
+        // Ignore storage errors
+      }
+
+      setTracked({
+        shop: {
+          name: shop.name,
+          name_local: shop.name_local,
+          slug: shop.slug,
+          phone: shop.phone,
+        },
+        order: {
+          order_id: data.order.order_id,
+          order_number: data.order.order_number,
+          customer_name: customerName.trim(),
+          fulfillment_type: fulfillment,
+          payment_method: data.order.payment_method,
+          payment_status: data.order.payment_status,
+          status: "pending",
+          total_amount: Number(data.order.total_amount),
+          created_at: nowIso,
+          updated_at: nowIso,
+          items: submittedItems,
+        },
+        payment: data.payment
+          ? { upiUri: data.payment.upiUri, upiId: data.payment.upiId }
+          : null,
       });
       setCart({});
     } catch (err) {
@@ -177,90 +197,15 @@ export function StorefrontClient({
     );
   }
 
-  if (placed) {
+  if (tracked) {
     return (
       <div className="min-h-screen bg-slate-50 p-4 flex items-center justify-center">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-          <div className="text-center">
-            <CheckCircle2 className="mx-auto h-12 w-12 text-teal-600" />
-            <h1 className="mt-2 text-xl font-extrabold text-slate-900">
-              Order Placed!
-            </h1>
-            <p className="text-sm text-slate-600">
-              Order #{placed.order_number} · <strong>{formatINR(placed.total_amount)}</strong>
-            </p>
-            <span className="mt-2 inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900 uppercase">
-              Payment Status: {placed.payment_status}
-            </span>
-          </div>
-
-          {placed.payment_method === "upi" ? (
-            <div className="space-y-3 rounded-xl border border-teal-200 bg-teal-50/50 p-4 text-center">
-              <p className="text-xs font-medium text-slate-700">
-                Pay via UPI app below. <strong>Opening the link does not mark the order paid</strong> — the shop owner will confirm receipt.
-              </p>
-
-              {placed.payment.upiUri && (
-                <a
-                  href={placed.payment.upiUri}
-                  className="inline-flex w-full items-center justify-center rounded-xl bg-teal-700 px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-teal-800 min-h-[48px]"
-                >
-                  Open UPI App to Pay {formatINR(placed.total_amount)}
-                </a>
-              )}
-
-              {upiQrDataUrl && (
-                <div className="flex flex-col items-center pt-1">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={upiQrDataUrl}
-                    alt="UPI Payment QR"
-                    className="h-44 w-44 rounded-xl border border-slate-200 bg-white p-2"
-                  />
-                  <p className="mt-1 text-[11px] text-slate-500">
-                    Scan with GPay, PhonePe, Paytm or BHIM
-                  </p>
-                </div>
-              )}
-
-              {placed.payment.upiId && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2 rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs">
-                    <span className="font-mono font-semibold text-slate-800 truncate">
-                      {placed.payment.upiId}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => copyText("upi", placed.payment.upiId!)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 font-bold text-slate-700 shrink-0"
-                    >
-                      <Copy className="h-3.5 w-3.5" />
-                      {copied === "upi" ? "Copied" : "Copy UPI ID"}
-                    </button>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => copyText("amt", placed.total_amount.toFixed(2))}
-                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700"
-                  >
-                    <Copy className="h-3.5 w-3.5" />
-                    {copied === "amt"
-                      ? "Amount Copied!"
-                      : `Copy Amount (${formatINR(placed.total_amount)})`}
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 text-center text-sm text-slate-700">
-              {placed.payment.note}
-            </div>
-          )}
-
+        <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+          <OrderTrackerClient initialData={tracked} compact />
           <Button
             variant="outline"
             className="w-full"
-            onClick={() => setPlaced(null)}
+            onClick={() => setTracked(null)}
           >
             Place another order
           </Button>
@@ -286,6 +231,13 @@ export function StorefrontClient({
       </header>
 
       <main className="mx-auto max-w-2xl p-4 space-y-4">
+        {recentOrder && (
+          <OrderTrackButton
+            href={`/s/${shop.slug}/order/${recentOrder.order_id}`}
+            orderNumber={recentOrder.order_number}
+          />
+        )}
+
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}

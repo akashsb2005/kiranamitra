@@ -39,3 +39,31 @@ export function buildBillReceiptMessage(params: {
   return `*${params.shopName}*\nBill: ${params.billNumber}\n\n${lines.join("\n")}\n\nTotal: *${formatINR(params.totalAmount)}*\nPaid: ${formatINR(params.paidAmount)}${udhaarLine}\nThank you for shopping with us!`;
 }
 
+export function buildOrderStatusMessage(params: {
+  shopName: string;
+  customerName: string;
+  orderNumber: string;
+  status: string;
+  paymentStatus: string;
+  totalAmount: number;
+  trackingUrl: string;
+}): string {
+  const statusLine =
+    params.status === "ready"
+      ? "is *READY* for pickup/delivery!"
+      : params.status === "accepted"
+      ? "has been *ACCEPTED* and is being packed."
+      : params.status === "completed"
+      ? "is *COMPLETED*. Thank you for shopping with us!"
+      : params.status === "rejected"
+      ? "could not be accepted at this time."
+      : `status is now *${params.status.toUpperCase()}*.`;
+
+  const payLine =
+    params.paymentStatus === "paid"
+      ? "\nPayment: *Confirmed*"
+      : `\nAmount: ${formatINR(params.totalAmount)} (${params.paymentStatus})`;
+
+  return `Namaste ${params.customerName},\nYour order *${params.orderNumber}* at ${params.shopName} ${statusLine}${payLine}\n\nTrack live: ${params.trackingUrl}`;
+}
+
