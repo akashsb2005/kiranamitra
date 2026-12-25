@@ -33,9 +33,20 @@ export default function AdminLoginPage() {
       if (signInErr) throw signInErr;
       if (!data.user) throw new Error("Sign in failed");
 
-      // Go straight to /admin — /admin itself handles non-admin access guidance clearly
-      router.push("/admin");
-      router.refresh();
+      // Verify platform admin role before letting user into /admin
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("is_platform_admin")
+        .eq("id", data.user.id)
+        .maybeSingle();
+
+      if (!profile?.is_platform_admin) {
+        await supabase.auth.signOut({ scope: "local" });
+        throw new Error("Access denied. Invalid admin credentials.");
+      }
+
+      window.location.assign("/admin");
+      return;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Admin login failed");
     } finally {

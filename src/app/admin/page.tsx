@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isEnvConfigured } from "@/lib/utils";
@@ -34,55 +34,9 @@ export default async function AdminPage() {
     .eq("id", user.id)
     .maybeSingle();
 
+  // Completely hide Admin Portal from non-admin users (returns standard 404, zero hints/SQL leaked)
   if (!profile?.is_platform_admin) {
-    const promoteSql = `update profiles set is_platform_admin = true where id = '${user.id}';`;
-    return (
-      <div
-        className="min-h-screen text-slate-100 flex items-center justify-center p-4"
-        style={{
-          backgroundImage:
-            "radial-gradient(at 15% 15%, rgba(20, 184, 166, 0.25) 0px, transparent 48%), linear-gradient(135deg, #020617 0%, #0f172a 100%)",
-        }}
-      >
-        <div className="w-full max-w-lg card-3d-dark rounded-3xl p-6 space-y-4">
-          <h1 className="text-xl font-extrabold text-white">
-            Admin Access Not Enabled Yet
-          </h1>
-          <p className="text-xs text-slate-300">
-            You are signed in as <strong className="text-teal-300">{user.email}</strong>, but
-            this account does not have platform admin access yet.
-          </p>
-          <div className="space-y-1.5">
-            <p className="text-xs font-bold text-slate-200">
-              Run this 1-line SQL in Supabase → SQL Editor to enable your Admin Portal:
-            </p>
-            <pre className="overflow-x-auto rounded-xl border border-slate-700 bg-slate-950 p-3 font-mono text-[11px] text-teal-300 select-all">
-              {promoteSql}
-            </pre>
-          </div>
-          <div className="flex flex-wrap gap-2 pt-1">
-            <a
-              href="/admin"
-              className="rounded-xl bg-teal-500 px-4 py-2 text-xs font-extrabold text-slate-950"
-            >
-              Refresh Admin Portal
-            </a>
-            <a
-              href="/admin/login"
-              className="rounded-xl border border-slate-600 bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-200"
-            >
-              Switch Account
-            </a>
-            <a
-              href="/dashboard"
-              className="rounded-xl border border-slate-700 px-4 py-2 text-xs font-semibold text-slate-400"
-            >
-              Back to Shop App
-            </a>
-          </div>
-        </div>
-      </div>
-    );
+    notFound();
   }
 
   const admin = createAdminSupabaseClient();

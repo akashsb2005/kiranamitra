@@ -165,11 +165,9 @@ function LoginForm() {
           </h1>
           <p className="mt-1 text-sm text-slate-600">{t("auth.subtitle")}</p>
 
-          {nextParam && (
+          {nextParam && nextParam !== "/admin" && (
             <div className="mt-3 rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-xs font-medium text-teal-900">
-              {nextParam === "/admin"
-                ? "Sign in with your platform admin account to open the Admin Console."
-                : nextParam === "/onboarding"
+              {nextParam === "/onboarding"
                 ? "Sign in or create an account first to set up your shop."
                 : `Please sign in first to open ${nextParam}.`}
             </div>
@@ -266,14 +264,6 @@ function LoginForm() {
             >
               {mode === "signin" ? t("auth.signUp") : t("auth.signIn")}
             </button>
-            <div className="mt-3">
-              <Link
-                href="/admin/login"
-                className="text-[11px] font-semibold text-slate-500 hover:text-teal-700"
-              >
-                Platform Operator? Open Admin Portal →
-              </Link>
-            </div>
           </div>
         </div>
       </div>
