@@ -15,6 +15,7 @@ import {
   PackagePlus,
   Receipt,
   Settings,
+  ShieldCheck,
   Store,
   WifiOff,
 } from "lucide-react";
@@ -34,6 +35,7 @@ interface AppShellProps {
   isWritable: boolean;
   trialDaysLeft: number;
   subscriptionStatus: string;
+  isPlatformAdmin?: boolean;
   themePreset?: string | null;
   themeBgUrl?: string | null;
   children: React.ReactNode;
@@ -67,6 +69,7 @@ export function AppShell({
   isWritable,
   trialDaysLeft,
   subscriptionStatus,
+  isPlatformAdmin = false,
   themePreset,
   themeBgUrl,
   children,
@@ -166,6 +169,15 @@ export function AppShell({
         </nav>
 
         <div className="border-t border-slate-100 p-3 space-y-2">
+          {isPlatformAdmin && (
+            <Link
+              href="/admin"
+              className="flex w-full items-center gap-2 rounded-xl bg-slate-900 px-3 py-2 text-xs font-bold text-teal-300 hover:bg-slate-800"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>Admin Console</span>
+            </Link>
+          )}
           <div className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
             {subscriptionStatus === "trialing" && isWritable
               ? t("dashboard.trialLeft", { days: trialDaysLeft })

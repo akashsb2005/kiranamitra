@@ -50,6 +50,9 @@ export const getActiveShopContext = cache(async (): Promise<ActiveShopContext | 
   ]);
 
   if (!membership || !membership.shop) {
+    if (profile?.is_platform_admin) {
+      redirect("/admin");
+    }
     redirect("/onboarding");
   }
 

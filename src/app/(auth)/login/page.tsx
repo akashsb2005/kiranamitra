@@ -15,6 +15,8 @@ function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const { locale, t } = useI18n();
+  const nextParam = params.get("next");
+  const safeNext = nextParam && nextParam.startsWith("/") ? nextParam : "/dashboard";
   const [mode, setMode] = useState<"signin" | "signup">(
     params.get("mode") === "signup" ? "signup" : "signin"
   );
@@ -71,8 +73,7 @@ function LoginForm() {
           password,
         });
         if (signInError) throw signInError;
-        const nextPath = params.get("next") || "/dashboard";
-        router.push(nextPath.startsWith("/") ? nextPath : "/dashboard");
+        router.push(safeNext);
         router.refresh();
       }
     } catch (err) {
@@ -99,7 +100,7 @@ function LoginForm() {
       const { error: otpError } = await supabase.auth.signInWithOtp({
         email: email.trim(),
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
         },
       });
       if (otpError) throw otpError;
@@ -129,6 +130,16 @@ function LoginForm() {
             {mode === "signup" ? t("auth.signUp") : t("auth.title")}
           </h1>
           <p className="mt-1 text-sm text-slate-600">{t("auth.subtitle")}</p>
+
+          {nextParam && (
+            <div className="mt-3 rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-xs font-medium text-teal-900">
+              {nextParam === "/admin"
+                ? "Sign in with your platform admin account to open the Admin Console."
+                : nextParam === "/onboarding"
+                ? "Sign in or create an account first to set up your shop."
+                : `Please sign in first to open ${nextParam}.`}
+            </div>
+          )}
 
           {!configured && (
             <div className="mt-4 flex gap-2 rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">

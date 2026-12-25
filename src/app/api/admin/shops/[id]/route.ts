@@ -29,7 +29,9 @@ export async function PATCH(
   const body = (await request.json()) as {
     subscription_status?: SubscriptionStatus;
     extend_trial_days?: number;
+    activate_days?: number;
     is_active?: boolean;
+    accept_public_orders?: boolean;
   };
 
   const admin = createAdminSupabaseClient();
@@ -41,11 +43,24 @@ export async function PATCH(
   if (typeof body.is_active === "boolean") {
     update.is_active = body.is_active;
   }
+  if (typeof body.accept_public_orders === "boolean") {
+    update.accept_public_orders = body.accept_public_orders;
+  }
   if (body.extend_trial_days && body.extend_trial_days > 0 && body.extend_trial_days <= 90) {
     const newEnd = new Date();
     newEnd.setDate(newEnd.getDate() + body.extend_trial_days);
     update.trial_ends_at = newEnd.toISOString();
     update.subscription_status = "trialing";
+  }
+  if (body.activate_days && body.activate_days > 0 && body.activate_days <= 366) {
+    const periodEnd = new Date();
+    periodEnd.setDate(periodEnd.getDate() + body.activate_days);
+    update.current_period_end = periodEnd.toISOString();
+    update.subscription_status = "active";
+  }
+
+  if (Object.keys(update).length === 0) {
+    return NextResponse.json({ error: "No updates provided" }, { status: 400 });
   }
 
   const { data, error } = await admin
@@ -70,4 +85,3 @@ export async function PATCH(
 
   return NextResponse.json({ ok: true, shop: data });
 }
-
