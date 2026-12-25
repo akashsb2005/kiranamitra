@@ -98,11 +98,9 @@ export function getThemeBackgroundStyle(
       }), url("${safeUrl}")`,
       backgroundSize: "cover",
       backgroundPosition: "center",
-      backgroundAttachment: "fixed",
     };
   }
   return {
     backgroundImage: theme.background,
-    backgroundAttachment: "fixed",
   };
 }

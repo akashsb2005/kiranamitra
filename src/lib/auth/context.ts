@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -5,19 +6,19 @@ import { computeShopWritability, isEnvConfigured } from "@/lib/utils";
 import { DEFAULT_LOCALE, isValidLocale } from "@/lib/i18n";
 import type { ActiveShopContext, Locale, Shop, ShopRole } from "@/types/database";
 
-export async function getRequestLocale(fallback?: Locale): Promise<Locale> {
+export const getRequestLocale = cache(async (fallback?: Locale): Promise<Locale> => {
   const cookieStore = await cookies();
   const cookieLocale = cookieStore.get("kirana_locale")?.value;
   if (isValidLocale(cookieLocale)) return cookieLocale;
   if (fallback && isValidLocale(fallback)) return fallback;
   return DEFAULT_LOCALE;
-}
+});
 
 /**
  * Loads the authenticated user's active shop membership and writability status.
- * Redirects to /login if unauthenticated, or /onboarding if they have no shop yet.
+ * Wrapped in React `cache()` so layout + page share a SINGLE auth/DB round-trip.
  */
-export async function getActiveShopContext(): Promise<ActiveShopContext | null> {
+export const getActiveShopContext = cache(async (): Promise<ActiveShopContext | null> => {
   if (!isEnvConfigured()) {
     return null;
   }
@@ -31,20 +32,22 @@ export async function getActiveShopContext(): Promise<ActiveShopContext | null> 
     redirect("/login");
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("preferred_locale, is_platform_admin")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const { data: membership } = await supabase
-    .from("shop_members")
-    .select("role, shop:shops(*)")
-    .eq("user_id", user.id)
-    .eq("is_active", true)
-    .order("created_at", { ascending: true })
-    .limit(1)
-    .maybeSingle();
+  // Parallelize profile & membership queries instead of running sequentially
+  const [{ data: profile }, { data: membership }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("preferred_locale, is_platform_admin")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("shop_members")
+      .select("role, shop:shops(*)")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle(),
+  ]);
 
   if (!membership || !membership.shop) {
     redirect("/onboarding");
@@ -69,5 +72,5 @@ export async function getActiveShopContext(): Promise<ActiveShopContext | null> 
     userEmail: user.email ?? null,
     preferredLocale,
   };
-}
+});
 

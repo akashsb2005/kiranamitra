@@ -107,6 +107,11 @@ export function OrdersClient({
 
   async function handleConfirmPaid(order: Order) {
     setBusyId(order.id);
+    const prevStatus = order.payment_status;
+    // Optimistic instant visual update on button tap
+    setOrders((prev) =>
+      prev.map((o) => (o.id === order.id ? { ...o, payment_status: "paid" } : o))
+    );
     try {
       const supabase = createClient();
       const { error } = await supabase.rpc("confirm_order_payment", {
@@ -115,11 +120,11 @@ export function OrdersClient({
         p_payment_ref: null,
       });
       if (error) throw error;
-      setOrders((prev) =>
-        prev.map((o) => (o.id === order.id ? { ...o, payment_status: "paid" } : o))
-      );
       showToast(`Payment confirmed for ${order.order_number}`);
     } catch (err) {
+      setOrders((prev) =>
+        prev.map((o) => (o.id === order.id ? { ...o, payment_status: prevStatus } : o))
+      );
       showToast(err instanceof Error ? err.message : "Failed to confirm payment");
     } finally {
       setBusyId(null);
@@ -128,6 +133,11 @@ export function OrdersClient({
 
   async function handleStatus(order: Order, next: OrderStatus) {
     setBusyId(order.id);
+    const prevStatus = order.status;
+    // Optimistic instant visual update on button tap
+    setOrders((prev) =>
+      prev.map((o) => (o.id === order.id ? { ...o, status: next } : o))
+    );
     try {
       const supabase = createClient();
       const { error } = await supabase.rpc("transition_order_status", {
@@ -136,10 +146,10 @@ export function OrdersClient({
         p_next_status: next,
       });
       if (error) throw error;
-      setOrders((prev) =>
-        prev.map((o) => (o.id === order.id ? { ...o, status: next } : o))
-      );
     } catch (err) {
+      setOrders((prev) =>
+        prev.map((o) => (o.id === order.id ? { ...o, status: prevStatus } : o))
+      );
       showToast(err instanceof Error ? err.message : "Status update failed");
     } finally {
       setBusyId(null);

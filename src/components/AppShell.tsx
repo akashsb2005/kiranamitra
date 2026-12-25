@@ -75,8 +75,13 @@ export function AppShell({
   const router = useRouter();
   const { locale, t } = useI18n();
   const [online, setOnline] = useState(true);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
   const theme = getShopTheme(themePreset);
   const bgStyle = getThemeBackgroundStyle(themePreset, themeBgUrl);
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
 
   useEffect(() => {
     setOnline(navigator.onLine);
@@ -135,14 +140,19 @@ export function AppShell({
         <nav className="flex-1 space-y-1 p-3 overflow-y-auto">
           {SIDEBAR_ITEMS.map((item) => {
             const Icon = item.icon;
+            const currentPath = pendingHref ?? pathname;
             const active =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
+              currentPath === item.href || currentPath.startsWith(`${item.href}/`);
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={true}
+                onClick={() => {
+                  if (pathname !== item.href) setPendingHref(item.href);
+                }}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition",
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors duration-75 active:scale-[0.98]",
                   active
                     ? "bg-teal-50 text-teal-800"
                     : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
@@ -242,14 +252,19 @@ export function AppShell({
       <nav className="fixed bottom-0 inset-x-0 z-30 flex border-t border-slate-200 bg-white pb-safe md:hidden no-print">
         {MOBILE_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
+          const currentPath = pendingHref ?? pathname;
           const active =
-            pathname === item.href || pathname.startsWith(`${item.href}/`);
+            currentPath === item.href || currentPath.startsWith(`${item.href}/`);
           return (
             <Link
               key={item.href}
               href={item.href}
+              prefetch={true}
+              onClick={() => {
+                if (pathname !== item.href) setPendingHref(item.href);
+              }}
               className={cn(
-                "flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold min-h-[56px]",
+                "flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold min-h-[56px] transition-colors duration-75 active:scale-95",
                 active ? "text-teal-700" : "text-slate-500"
               )}
             >
