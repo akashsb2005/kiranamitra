@@ -101,12 +101,17 @@ export function AppShell({
   const displayShopName = locale === "kn" && shopNameLocal ? shopNameLocal : shopName;
 
   async function handleSignOut() {
+    try {
+      document.cookie = "kirana_active_shop_id=; path=/; max-age=0; SameSite=Lax";
+    } catch {
+      // Ignore cookie errors
+    }
     if (isEnvConfigured()) {
       const supabase = createClient();
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
     }
-    router.push("/login");
-    router.refresh();
+    // Hard navigation completely clears Next.js client router cache so next login sees only THEIR shop
+    window.location.assign("/login");
   }
 
   return (

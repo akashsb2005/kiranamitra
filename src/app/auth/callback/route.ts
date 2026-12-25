@@ -9,9 +9,32 @@ export async function GET(request: Request) {
 
   if (code) {
     const supabase = await createServerSupabaseClient();
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) {
-      return NextResponse.redirect(`${origin}${safeNext}`);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error && data.user) {
+      // Never send an existing shop owner back to /onboarding!
+      const [{ data: membership }, { data: profile }] = await Promise.all([
+        supabase
+          .from("shop_members")
+          .select("shop_id")
+          .eq("user_id", data.user.id)
+          .eq("is_active", true)
+          .limit(1)
+          .maybeSingle(),
+        supabase
+          .from("profiles")
+          .select("is_platform_admin")
+          .eq("id", data.user.id)
+          .maybeSingle(),
+      ]);
+
+      if (membership?.shop_id) {
+        const dest = safeNext === "/onboarding" ? "/dashboard" : safeNext;
+        return NextResponse.redirect(`${origin}${dest}`);
+      }
+      if (profile?.is_platform_admin && safeNext !== "/onboarding") {
+        return NextResponse.redirect(`${origin}/admin`);
+      }
+      return NextResponse.redirect(`${origin}/onboarding`);
     }
   }
 

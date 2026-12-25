@@ -1,20 +1,19 @@
 "use client";
 
-import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import { AlertCircle, Store } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/provider";
 import { shopOnboardingSchema } from "@/lib/validation/schemas";
-import { slugify } from "@/lib/utils";
+import { isEnvConfigured, slugify } from "@/lib/utils";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import type { Locale } from "@/types/database";
 
 export default function OnboardingPage() {
-  const router = useRouter();
   const { locale, setLocale, t } = useI18n();
+  const [checkingExisting, setCheckingExisting] = useState(true);
   const [name, setName] = useState("");
   const [nameLocal, setNameLocal] = useState("");
   const [slug, setSlug] = useState("");
@@ -27,6 +26,55 @@ export default function OnboardingPage() {
   const [defaultLocale, setDefaultLocale] = useState<Locale>(locale);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Immediately redirect EXISTING shop owners straight to /dashboard — never re-ask details!
+  useEffect(() => {
+    let active = true;
+    async function checkShop() {
+      if (!isEnvConfigured()) {
+        if (active) setCheckingExisting(false);
+        return;
+      }
+      const allowNew =
+        typeof window !== "undefined" &&
+        new URLSearchParams(window.location.search).get("create") === "1";
+
+      try {
+        const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!user) {
+          window.location.assign("/login");
+          return;
+        }
+
+        if (!allowNew) {
+          const { data: membership } = await supabase
+            .from("shop_members")
+            .select("shop_id")
+            .eq("user_id", user.id)
+            .eq("is_active", true)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (membership?.shop_id) {
+            document.cookie = `kirana_active_shop_id=${membership.shop_id}; path=/; max-age=31536000; SameSite=Lax`;
+            window.location.assign("/dashboard");
+            return;
+          }
+        }
+      } finally {
+        if (active) setCheckingExisting(false);
+      }
+    }
+    checkShop();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function handleNameChange(value: string) {
     setName(value);
@@ -59,17 +107,20 @@ export default function OnboardingPage() {
     setLoading(true);
     try {
       const supabase = createClient();
-      const { error: rpcError } = await supabase.rpc("create_shop_with_owner", {
-        p_name: parsed.data.name,
-        p_slug: parsed.data.slug,
-        p_phone: parsed.data.phone,
-        p_default_locale: parsed.data.default_locale,
-        p_name_local: parsed.data.name_local || null,
-        p_address: parsed.data.address || null,
-        p_city: parsed.data.city || null,
-        p_pincode: parsed.data.pincode || null,
-        p_upi_id: parsed.data.upi_id || null,
-      });
+      const { data: createdShopId, error: rpcError } = await supabase.rpc(
+        "create_shop_with_owner",
+        {
+          p_name: parsed.data.name,
+          p_slug: parsed.data.slug,
+          p_phone: parsed.data.phone,
+          p_default_locale: parsed.data.default_locale,
+          p_name_local: parsed.data.name_local || null,
+          p_address: parsed.data.address || null,
+          p_city: parsed.data.city || null,
+          p_pincode: parsed.data.pincode || null,
+          p_upi_id: parsed.data.upi_id || null,
+        }
+      );
 
       if (rpcError) {
         if (rpcError.message.includes("duplicate key") || rpcError.message.includes("slug")) {
@@ -78,14 +129,26 @@ export default function OnboardingPage() {
         throw rpcError;
       }
 
+      if (typeof createdShopId === "string" && createdShopId) {
+        document.cookie = `kirana_active_shop_id=${createdShopId}; path=/; max-age=31536000; SameSite=Lax`;
+      }
       setLocale(parsed.data.default_locale);
-      router.push("/dashboard");
-      router.refresh();
+      // Hard navigation opens the brand-new shop cleanly with zero stale cache
+      window.location.assign("/dashboard");
+      return;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create shop");
     } finally {
       setLoading(false);
     }
+  }
+
+  if (checkingExisting) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6 text-sm font-semibold text-slate-500">
+        Checking your shop...
+      </div>
+    );
   }
 
   return (

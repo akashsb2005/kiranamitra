@@ -44,37 +44,71 @@ function LoginForm() {
       const supabase = createClient();
 
       if (mode === "signup") {
-        const { error: signUpError } = await supabase.auth.signUp({
-          email,
+        // Clear any previous shop owner session on this device before signing up a new owner
+        await supabase.auth.signOut({ scope: "local" });
+        document.cookie = "kirana_active_shop_id=; path=/; max-age=0; SameSite=Lax";
+
+        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+          email: email.trim(),
           password,
           options: {
             data: {
               full_name: fullName.trim(),
               preferred_locale: locale,
             },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
           },
         });
         if (signUpError) throw signUpError;
 
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (session) {
-          router.push("/onboarding");
-          router.refresh();
-        } else {
-          setInfo(t("auth.magicLinkSent"));
+        if (signUpData.session) {
+          // Hard navigation flushes any cached routes from a previous account on this device
+          window.location.assign("/onboarding");
+          return;
         }
+        setInfo(t("auth.magicLinkSent"));
       } else {
-        const { error: signInError } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
+        // Clear stale active-shop cookie from any previous user on this device
+        document.cookie = "kirana_active_shop_id=; path=/; max-age=0; SameSite=Lax";
+
+        const { data: signInData, error: signInError } =
+          await supabase.auth.signInWithPassword({
+            email: email.trim(),
+            password,
+          });
         if (signInError) throw signInError;
-        router.push(safeNext);
-        router.refresh();
+        if (!signInData.user) throw new Error("Sign in failed");
+
+        // Route accurately based on THIS user's actual shop membership (never bounce existing owners to /onboarding!)
+        const [{ data: membership }, { data: profile }] = await Promise.all([
+          supabase
+            .from("shop_members")
+            .select("shop_id")
+            .eq("user_id", signInData.user.id)
+            .eq("is_active", true)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+          supabase
+            .from("profiles")
+            .select("is_platform_admin")
+            .eq("id", signInData.user.id)
+            .maybeSingle(),
+        ]);
+
+        let target = safeNext;
+        if (membership?.shop_id) {
+          document.cookie = `kirana_active_shop_id=${membership.shop_id}; path=/; max-age=31536000; SameSite=Lax`;
+          if (target === "/onboarding") target = "/dashboard";
+        } else if (profile?.is_platform_admin) {
+          target = "/admin";
+        } else {
+          target = "/onboarding";
+        }
+
+        // Hard navigation guarantees zero stale data from a previous shop on the same device
+        window.location.assign(target);
+        return;
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");

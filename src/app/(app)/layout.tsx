@@ -3,6 +3,8 @@ import Link from "next/link";
 import { getActiveShopContext } from "@/lib/auth/context";
 import { AppShell } from "@/components/AppShell";
 
+export const dynamic = "force-dynamic";
+
 export default async function ProtectedAppLayout({
   children,
 }: {

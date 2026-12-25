@@ -32,8 +32,11 @@ export const getActiveShopContext = cache(async (): Promise<ActiveShopContext | 
     redirect("/login");
   }
 
-  // Parallelize profile & membership queries instead of running sequentially
-  const [{ data: profile }, { data: membership }] = await Promise.all([
+  const cookieStore = await cookies();
+  const preferredShopId = cookieStore.get("kirana_active_shop_id")?.value;
+
+  // Parallelize profile & ALL active shop memberships
+  const [{ data: profile }, { data: memberships }] = await Promise.all([
     supabase
       .from("profiles")
       .select("preferred_locale, is_platform_admin")
@@ -41,13 +44,17 @@ export const getActiveShopContext = cache(async (): Promise<ActiveShopContext | 
       .maybeSingle(),
     supabase
       .from("shop_members")
-      .select("role, shop:shops(*)")
+      .select("shop_id, role, created_at, shop:shops(*)")
       .eq("user_id", user.id)
       .eq("is_active", true)
-      .order("created_at", { ascending: true })
-      .limit(1)
-      .maybeSingle(),
+      .order("created_at", { ascending: false }),
   ]);
+
+  const validMemberships = (memberships ?? []).filter((m) => Boolean(m.shop));
+  const membership =
+    (preferredShopId
+      ? validMemberships.find((m) => m.shop_id === preferredShopId)
+      : undefined) ?? validMemberships[0];
 
   if (!membership || !membership.shop) {
     if (profile?.is_platform_admin) {
