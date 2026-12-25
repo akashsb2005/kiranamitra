@@ -126,8 +126,11 @@ export default async function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
-        {t("app.name")} · {t("app.tagline")}
+      <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500 space-x-3">
+        <span>{t("app.name")} · {t("app.tagline")}</span>
+        <Link href="/admin/login" className="font-semibold text-teal-700 hover:underline">
+          Admin Portal
+        </Link>
       </footer>
     </div>
   );

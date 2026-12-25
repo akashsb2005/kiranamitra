@@ -24,6 +24,12 @@ export async function updateSession(request: NextRequest) {
   }
 
   const pathname = request.nextUrl.pathname;
+
+  // Never block the dedicated Admin Portal login page
+  if (pathname === "/admin/login") {
+    return supabaseResponse;
+  }
+
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
@@ -65,6 +71,10 @@ export async function updateSession(request: NextRequest) {
 
   if (!user) {
     const loginUrl = request.nextUrl.clone();
+    if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+      loginUrl.pathname = "/admin/login";
+      return NextResponse.redirect(loginUrl);
+    }
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);

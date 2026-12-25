@@ -232,6 +232,14 @@ function LoginForm() {
             >
               {mode === "signin" ? t("auth.signUp") : t("auth.signIn")}
             </button>
+            <div className="mt-3">
+              <Link
+                href="/admin/login"
+                className="text-[11px] font-semibold text-slate-500 hover:text-teal-700"
+              >
+                Platform Operator? Open Admin Portal →
+              </Link>
+            </div>
           </div>
         </div>
       </div>
