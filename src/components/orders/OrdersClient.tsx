@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Bell, CheckCircle2, ClipboardList, MessageCircle, Phone, XCircle } from "lucide-react";
+import { Bell, CheckCircle2, ClipboardList, MessageCircle, Phone, Receipt, XCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatINR, formatQty } from "@/lib/money";
 import { buildOrderStatusMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/Button";
-import type { Order, OrderStatus } from "@/types/database";
+import { ReceiptPrint, type PrintableReceiptData } from "@/components/billing/ReceiptPrint";
+import type { Order, OrderStatus, Shop } from "@/types/database";
 
 function playChime() {
   try {
@@ -30,22 +31,24 @@ function playChime() {
 }
 
 export function OrdersClient({
-  shopId,
-  shopName,
-  shopSlug,
+  shop,
+  isOwner,
   isWritable,
   initialOrders,
 }: {
-  shopId: string;
-  shopName: string;
-  shopSlug: string;
+  shop: Shop;
+  isOwner: boolean;
   isWritable: boolean;
   initialOrders: Order[];
 }) {
+  const shopId = shop.id;
+  const shopName = shop.name;
+  const shopSlug = shop.slug;
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [liveBadge, setLiveBadge] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<PrintableReceiptData | null>(null);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -143,6 +146,94 @@ export function OrdersClient({
     }
   }
 
+  async function handleGenerateBill(order: Order) {
+    setBusyId(order.id);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("convert_order_to_bill", {
+        p_shop_id: shopId,
+        p_order_id: order.id,
+        p_discount_amount: 0,
+      });
+      if (error) throw error;
+      const res = data as {
+        bill_id: string;
+        bill_number: string;
+        subtotal: number;
+        discount_amount: number;
+        gst_total: number;
+        total_amount: number;
+        profit_total: number;
+      };
+
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === order.id
+            ? {
+                ...o,
+                bill_id: res.bill_id,
+                gst_total: res.gst_total,
+                profit_total: res.profit_total,
+              }
+            : o
+        )
+      );
+
+      // Load full bill items for accurate GST receipt
+      const { data: fullBill } = await supabase
+        .from("bills")
+        .select("*, bill_items(*)")
+        .eq("id", res.bill_id)
+        .single();
+
+      if (fullBill) {
+        setReceipt({
+          shopName: shop.name,
+          shopAddress: shop.address,
+          shopPhone: shop.phone,
+          gstin: shop.gstin,
+          footer: shop.receipt_footer,
+          billNumber: fullBill.bill_number,
+          billedAt: fullBill.billed_at,
+          paymentMethod: fullBill.payment_method,
+          subtotal: Number(fullBill.subtotal),
+          discountAmount: Number(fullBill.discount_amount),
+          gstTotal: Number(fullBill.gst_total ?? 0),
+          gstInclusive: shop.gst_inclusive ?? true,
+          totalAmount: Number(fullBill.total_amount),
+          paidAmount: Number(fullBill.paid_amount),
+          udhaarAmount: Number(fullBill.udhaar_amount),
+          customerName: order.customer_name,
+          customerPhone: order.customer_phone,
+          items: (fullBill.bill_items ?? []).map(
+            (i: {
+              product_name_snapshot: string;
+              qty: number;
+              unit_snapshot: string;
+              unit_sell_price: number;
+              gst_rate?: number;
+              gst_amount?: number;
+              line_total: number;
+            }) => ({
+              name: i.product_name_snapshot,
+              qty: Number(i.qty),
+              unit: i.unit_snapshot,
+              unitPrice: Number(i.unit_sell_price),
+              gstRate: Number(i.gst_rate ?? 0),
+              gstAmount: Number(i.gst_amount ?? 0),
+              lineTotal: Number(i.line_total),
+            })
+          ),
+        });
+      }
+      showToast(`GST Bill ${res.bill_number} ready!`);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not generate bill");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div className="space-y-4">
       {toast && (
@@ -228,10 +319,31 @@ export function OrdersClient({
                       <span className="font-semibold">{formatINR(Number(item.line_total))}</span>
                     </div>
                   ))}
+                  {isOwner && (Number(order.gst_total ?? 0) > 0 || Number(order.profit_total ?? 0) !== 0) && (
+                    <div className="flex justify-between border-t border-slate-200 pt-1 text-[11px]">
+                      <span className="text-slate-500">
+                        GST: {formatINR(Number(order.gst_total ?? 0))}
+                      </span>
+                      <span className="font-bold text-emerald-700">
+                        Order Profit: {formatINR(Number(order.profit_total ?? 0))}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
               <div className="flex flex-wrap gap-2">
+                {order.status !== "rejected" && order.status !== "cancelled" && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!isWritable || busyId === order.id}
+                    onClick={() => handleGenerateBill(order)}
+                  >
+                    <Receipt className="h-3.5 w-3.5 text-teal-700" />
+                    {order.bill_id ? "View GST Bill" : "Generate GST Bill"}
+                  </Button>
+                )}
                 {order.payment_status !== "paid" &&
                   order.status !== "rejected" &&
                   order.status !== "cancelled" && (
@@ -315,6 +427,7 @@ export function OrdersClient({
           ))}
         </div>
       )}
+      {receipt && <ReceiptPrint receipt={receipt} onClose={() => setReceipt(null)} />}
     </div>
   );
 }

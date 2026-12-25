@@ -18,6 +18,7 @@ import {
 import { useI18n } from "@/lib/i18n/provider";
 import { useBarcodeWedge } from "@/lib/use-barcode-wedge";
 import {
+  calcGstProfit,
   calcLineTotal,
   formatINR,
   formatQty,
@@ -43,6 +44,7 @@ import type { Customer, PaymentMethod, Product, Shop } from "@/types/database";
 interface CartItem {
   product: Product;
   qty: number;
+  sellPrice: number;
 }
 
 interface BillingClientProps {
@@ -63,6 +65,7 @@ export function BillingClient({
   const [customers] = useState<Customer[]>(initialCustomers);
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [updatePrices, setUpdatePrices] = useState(false);
   const [discount, setDiscount] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [paidInput, setPaidInput] = useState("");
@@ -142,7 +145,7 @@ export function BillingClient({
         next[idx] = { ...next[idx], qty: roundQty(next[idx].qty + addQty) };
         return next;
       }
-      return [...prev, { product: p, qty: roundQty(addQty) }];
+      return [...prev, { product: p, qty: roundQty(addQty), sellPrice: Number(p.sell_price) }];
     });
   }
 
@@ -175,18 +178,36 @@ export function BillingClient({
       .slice(0, 36);
   }, [products, query]);
 
-  const subtotal = useMemo(
-    () =>
-      roundMoney(
-        cart.reduce(
-          (sum, item) => sum + calcLineTotal(item.qty, Number(item.product.sell_price)),
-          0
-        )
-      ),
-    [cart]
-  );
+  const gstInclusive = shop.gst_inclusive ?? true;
+
+  const billTotals = useMemo(() => {
+    let sub = 0;
+    let gst = 0;
+    let profit = 0;
+    for (const item of cart) {
+      const b = calcGstProfit(
+        item.qty,
+        item.sellPrice,
+        Number(item.product.buy_price),
+        Number(item.product.gst_rate ?? 0),
+        gstInclusive
+      );
+      sub += b.lineTotal;
+      gst += b.gstAmount;
+      profit += b.profitAmount;
+    }
+    return {
+      subtotal: roundMoney(sub),
+      gstTotal: roundMoney(gst),
+      grossProfit: roundMoney(profit),
+    };
+  }, [cart, gstInclusive]);
+
+  const subtotal = billTotals.subtotal;
+  const gstTotal = billTotals.gstTotal;
   const discountAmount = Math.min(subtotal, Math.max(0, Number(discount) || 0));
   const totalAmount = roundMoney(subtotal - discountAmount);
+  const netProfit = roundMoney(billTotals.grossProfit - discountAmount);
   const paidAmount =
     paymentMethod === "udhaar"
       ? 0
@@ -222,25 +243,47 @@ export function BillingClient({
     const billedAt = new Date().toISOString();
     const selectedCustomer = customers.find((c) => c.id === customerId) ?? null;
 
-    const receiptItems = cart.map((i) => ({
-      name: i.product.name,
-      qty: i.qty,
-      unit: i.product.unit,
-      unitPrice: Number(i.product.sell_price),
-      lineTotal: calcLineTotal(i.qty, Number(i.product.sell_price)),
-    }));
+    const receiptItems = cart.map((i) => {
+      const b = calcGstProfit(
+        i.qty,
+        i.sellPrice,
+        Number(i.product.buy_price),
+        Number(i.product.gst_rate ?? 0),
+        gstInclusive
+      );
+      return {
+        name: i.product.name,
+        qty: i.qty,
+        unit: i.product.unit,
+        unitPrice: i.sellPrice,
+        gstRate: Number(i.product.gst_rate ?? 0),
+        gstAmount: b.gstAmount,
+        lineTotal: b.lineTotal,
+      };
+    });
 
     const queuedPayload: QueuedBill = {
       client_bill_id: clientBillId,
       shop_id: shop.id,
-      items: cart.map((i) => ({
-        product_id: i.product.id,
-        product_name: i.product.name,
-        unit: i.product.unit,
-        qty: i.qty,
-        unit_sell_price: Number(i.product.sell_price),
-        line_total: calcLineTotal(i.qty, Number(i.product.sell_price)),
-      })),
+      items: cart.map((i) => {
+        const b = calcGstProfit(
+          i.qty,
+          i.sellPrice,
+          Number(i.product.buy_price),
+          Number(i.product.gst_rate ?? 0),
+          gstInclusive
+        );
+        return {
+          product_id: i.product.id,
+          product_name: i.product.name,
+          unit: i.product.unit,
+          qty: i.qty,
+          unit_sell_price: i.sellPrice,
+          update_product_price: updatePrices,
+          gst_rate: Number(i.product.gst_rate ?? 0),
+          line_total: b.lineTotal,
+        };
+      }),
       payment_method: paymentMethod,
       paid_amount: paidAmount,
       discount_amount: discountAmount,
@@ -266,7 +309,12 @@ export function BillingClient({
           body: JSON.stringify({
             shop_id: shop.id,
             client_bill_id: clientBillId,
-            items: cart.map((i) => ({ product_id: i.product.id, qty: i.qty })),
+            items: cart.map((i) => ({
+              product_id: i.product.id,
+              qty: i.qty,
+              unit_sell_price: i.sellPrice,
+              update_product_price: updatePrices,
+            })),
             payment_method: paymentMethod,
             paid_amount: paidAmount,
             discount_amount: discountAmount,
@@ -297,11 +345,17 @@ export function BillingClient({
         setQueuedBills(await getQueuedBills(shop.id));
       }
 
-      // Update local stock display immediately
+      // Update local stock (& sell price if toggled) immediately
       setProducts((prev) =>
         prev.map((p) => {
           const hit = cart.find((c) => c.product.id === p.id);
-          return hit ? { ...p, stock_qty: roundQty(Number(p.stock_qty) - hit.qty) } : p;
+          return hit
+            ? {
+                ...p,
+                stock_qty: roundQty(Number(p.stock_qty) - hit.qty),
+                sell_price: updatePrices ? hit.sellPrice : p.sell_price,
+              }
+            : p;
         })
       );
 
@@ -316,6 +370,8 @@ export function BillingClient({
         paymentMethod,
         subtotal,
         discountAmount,
+        gstTotal,
+        gstInclusive,
         totalAmount,
         paidAmount,
         udhaarAmount,
@@ -452,68 +508,113 @@ export function BillingClient({
           {cart.length === 0 ? (
             <p className="py-8 text-center text-xs text-slate-400">{t("billing.emptyCart")}</p>
           ) : (
-            <div className="divide-y divide-slate-100 max-h-64 overflow-y-auto my-2">
-              {cart.map((item) => (
-                <div key={item.product.id} className="flex items-center gap-2 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold text-slate-900">
-                      {item.product.name}
-                    </p>
-                    <p className="text-[11px] text-slate-500">
-                      {formatINR(Number(item.product.sell_price))} / {item.product.unit}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCart((prev) =>
-                          prev
-                            .map((c) =>
+            <div className="divide-y divide-slate-100 max-h-72 overflow-y-auto my-2">
+              {cart.map((item) => {
+                const line = calcGstProfit(
+                  item.qty,
+                  item.sellPrice,
+                  Number(item.product.buy_price),
+                  Number(item.product.gst_rate ?? 0),
+                  gstInclusive
+                );
+                return (
+                <div key={item.product.id} className="py-2.5 space-y-1.5">
+                  <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-bold text-slate-900">
+                        {item.product.name}
+                      </p>
+                      <div className="mt-0.5 flex items-center gap-1.5">
+                        <span className="text-[10px] text-slate-500">₹</span>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          aria-label={`Sell price for ${item.product.name}`}
+                          value={item.sellPrice}
+                          onChange={(e) => {
+                            const val = Math.max(0, Number(e.target.value) || 0);
+                            setCart((prev) =>
+                              prev.map((c) =>
+                                c.product.id === item.product.id
+                                  ? { ...c, sellPrice: val }
+                                  : c
+                              )
+                            );
+                          }}
+                          className="w-16 rounded border border-slate-300 px-1.5 py-0.5 text-[11px] font-bold text-slate-800"
+                        />
+                        <span className="text-[10px] text-slate-400">
+                          / {item.product.unit}
+                          {Number(item.product.gst_rate ?? 0) > 0
+                            ? ` · GST ${item.product.gst_rate}%`
+                            : ""}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCart((prev) =>
+                            prev
+                              .map((c) =>
+                                c.product.id === item.product.id
+                                  ? { ...c, qty: roundQty(c.qty - (c.product.allow_loose_weight ? 0.25 : 1)) }
+                                  : c
+                              )
+                              .filter((c) => c.qty > 0)
+                          )
+                        }
+                        className="rounded-lg border border-slate-200 p-1.5"
+                      >
+                        <Minus className="h-3 w-3" />
+                      </button>
+                      <span className="min-w-[40px] text-center text-xs font-bold">
+                        {formatQty(item.qty)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCart((prev) =>
+                            prev.map((c) =>
                               c.product.id === item.product.id
-                                ? { ...c, qty: roundQty(c.qty - (c.product.allow_loose_weight ? 0.25 : 1)) }
+                                ? { ...c, qty: roundQty(c.qty + (c.product.allow_loose_weight ? 0.25 : 1)) }
                                 : c
                             )
-                            .filter((c) => c.qty > 0)
-                        )
-                      }
-                      className="rounded-lg border border-slate-200 p-1.5"
-                    >
-                      <Minus className="h-3 w-3" />
-                    </button>
-                    <span className="min-w-[44px] text-center text-xs font-bold">
-                      {formatQty(item.qty)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCart((prev) =>
-                          prev.map((c) =>
-                            c.product.id === item.product.id
-                              ? { ...c, qty: roundQty(c.qty + (c.product.allow_loose_weight ? 0.25 : 1)) }
-                              : c
                           )
-                        )
-                      }
-                      className="rounded-lg border border-slate-200 p-1.5"
-                    >
-                      <Plus className="h-3 w-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCart((prev) => prev.filter((c) => c.product.id !== item.product.id))
-                      }
-                      className="ml-1 text-red-500 p-1"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                        }
+                        className="rounded-lg border border-slate-200 p-1.5"
+                      >
+                        <Plus className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCart((prev) => prev.filter((c) => c.product.id !== item.product.id))
+                        }
+                        className="ml-0.5 text-red-500 p-1"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                    <span className="min-w-[54px] text-right text-xs font-bold text-slate-900">
+                      {formatINR(line.lineTotal)}
+                    </span>
                   </div>
-                  <span className="min-w-[56px] text-right text-xs font-bold text-slate-900">
-                    {formatINR(calcLineTotal(item.qty, Number(item.product.sell_price)))}
-                  </span>
+                  <div className="flex justify-between text-[10px] text-emerald-700 font-semibold px-0.5">
+                    <span>
+                      Profit: {formatINR(line.profitAmount)}
+                    </span>
+                    {line.gstAmount > 0 && (
+                      <span className="text-slate-500">
+                        GST: {formatINR(line.gstAmount)}
+                      </span>
+                    )}
+                  </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
@@ -523,6 +624,12 @@ export function BillingClient({
               <span>{t("billing.subtotal")}</span>
               <span className="font-semibold">{formatINR(subtotal)}</span>
             </div>
+            {gstTotal > 0 && (
+              <div className="flex items-center justify-between text-xs text-slate-600">
+                <span>GST ({gstInclusive ? "incl." : "added"})</span>
+                <span className="font-semibold">{formatINR(gstTotal)}</span>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs text-slate-600">{t("billing.discount")}</span>
               <input
@@ -539,6 +646,21 @@ export function BillingClient({
               <span>{t("billing.total")}</span>
               <span>{formatINR(totalAmount)}</span>
             </div>
+            {cart.length > 0 && (
+              <div className="flex items-center justify-between rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-xs font-bold text-emerald-800">
+                <span>Est. Bill Profit (internal)</span>
+                <span>{formatINR(netProfit)}</span>
+              </div>
+            )}
+            <label className="flex items-center gap-2 text-[11px] text-slate-600">
+              <input
+                type="checkbox"
+                checked={updatePrices}
+                onChange={(e) => setUpdatePrices(e.target.checked)}
+                className="h-3.5 w-3.5 rounded border-slate-300 text-teal-700"
+              />
+              <span>Save edited selling prices to products</span>
+            </label>
 
             <div className="grid grid-cols-4 gap-1.5">
               {(["cash", "upi", "udhaar", "split"] as const).map((m) => (

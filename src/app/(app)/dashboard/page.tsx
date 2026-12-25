@@ -143,6 +143,12 @@ export default async function DashboardPage() {
             <span>{t("dashboard.addProduct")}</span>
           </Link>
         </div>
+        <Link
+          href="/reports"
+          className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-900 hover:bg-emerald-100"
+        >
+          <span>View Profit, GST, Date-Range History &amp; Export CSV →</span>
+        </Link>
       </div>
 
       {/* Recent Incoming Stock */}

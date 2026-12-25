@@ -35,6 +35,7 @@ export function SettingsClient({
   const [upiPayeeName, setUpiPayeeName] = useState(shop.upi_payee_name ?? shop.name);
   const [acceptPublicOrders, setAcceptPublicOrders] = useState(shop.accept_public_orders);
   const [allowDelivery, setAllowDelivery] = useState(shop.allow_delivery);
+  const [gstInclusive, setGstInclusive] = useState(shop.gst_inclusive ?? true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,6 +60,7 @@ export function SettingsClient({
           upi_payee_name: upiPayeeName.trim() || name.trim(),
           accept_public_orders: acceptPublicOrders,
           allow_delivery: allowDelivery,
+          gst_inclusive: gstInclusive,
           default_locale: locale,
         })
         .eq("id", shop.id);
@@ -240,6 +242,16 @@ export function SettingsClient({
               className="h-4 w-4 rounded border-slate-300 text-teal-700"
             />
             <span>Offer home delivery option</span>
+          </label>
+          <label className="flex items-center gap-2 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={gstInclusive}
+              disabled={!isOwner}
+              onChange={(e) => setGstInclusive(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-teal-700"
+            />
+            <span>Product selling prices are GST-inclusive (standard MRP)</span>
           </label>
         </div>
 

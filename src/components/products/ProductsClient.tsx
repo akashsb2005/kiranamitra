@@ -17,7 +17,14 @@ import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/provider";
 import { useBarcodeWedge } from "@/lib/use-barcode-wedge";
 import { compressProductImage } from "@/lib/image-compress";
-import { calcProfitMarginPercent, formatINR, formatQty, isLowStock } from "@/lib/money";
+import {
+  calcGstProfit,
+  calcProfitMarginPercent,
+  formatINR,
+  formatQty,
+  GST_RATES,
+  isLowStock,
+} from "@/lib/money";
 import { PRODUCT_UNITS, productSchema, stockAdjustSchema } from "@/lib/validation/schemas";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -43,6 +50,7 @@ interface ProductFormState {
   allow_loose_weight: boolean;
   buy_price: string;
   sell_price: string;
+  gst_rate: string;
   mrp: string;
   stock_qty: string;
   low_stock_level: string;
@@ -59,6 +67,7 @@ const EMPTY_FORM: ProductFormState = {
   allow_loose_weight: false,
   buy_price: "0",
   sell_price: "",
+  gst_rate: "0",
   mrp: "",
   stock_qty: "0",
   low_stock_level: "5",
@@ -152,6 +161,7 @@ export function ProductsClient({
       allow_loose_weight: p.allow_loose_weight,
       buy_price: String(p.buy_price),
       sell_price: String(p.sell_price),
+      gst_rate: String(p.gst_rate ?? 0),
       mrp: p.mrp !== null && p.mrp !== undefined ? String(p.mrp) : "",
       stock_qty: String(p.stock_qty),
       low_stock_level: String(p.low_stock_level),
@@ -224,6 +234,7 @@ export function ProductsClient({
         allow_loose_weight: parsed.data.allow_loose_weight,
         buy_price: parsed.data.buy_price,
         sell_price: parsed.data.sell_price,
+        gst_rate: parsed.data.gst_rate,
         mrp: parsed.data.mrp ?? null,
         low_stock_level: parsed.data.low_stock_level,
         image_url: parsed.data.image_url || null,
@@ -696,7 +707,7 @@ export function ProductsClient({
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <Input
                   label={t("products.buyPrice")}
                   type="number"
@@ -715,6 +726,22 @@ export function ProductsClient({
                   onChange={(e) => setForm({ ...form, sell_price: e.target.value })}
                   required
                 />
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    GST %
+                  </label>
+                  <select
+                    value={form.gst_rate}
+                    onChange={(e) => setForm({ ...form, gst_rate: e.target.value })}
+                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2.5 text-sm min-h-[44px]"
+                  >
+                    {GST_RATES.map((r) => (
+                      <option key={r} value={String(r)}>
+                        {r}%
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <Input
                   label={t("products.mrp")}
                   type="number"
@@ -724,6 +751,21 @@ export function ProductsClient({
                   onChange={(e) => setForm({ ...form, mrp: e.target.value })}
                 />
               </div>
+
+              {Number(form.sell_price) > 0 && (
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-900">
+                  {(() => {
+                    const b = calcGstProfit(
+                      1,
+                      Number(form.sell_price) || 0,
+                      Number(form.buy_price) || 0,
+                      Number(form.gst_rate) || 0,
+                      true
+                    );
+                    return `Est. Profit / ${form.unit}: ${formatINR(b.profitAmount)} (GST: ${formatINR(b.gstAmount)} · Margin: ${calcProfitMarginPercent(Number(form.buy_price) || 0, b.taxableAmount)}%)`;
+                  })()}
+                </div>
+              )}
 
               {!form.id && (
                 <Input

@@ -7,6 +7,8 @@ export interface QueuedBillItem {
   unit: string;
   qty: number;
   unit_sell_price: number;
+  update_product_price?: boolean;
+  gst_rate?: number;
   line_total: number;
 }
 

@@ -17,6 +17,8 @@ export interface PrintableReceiptData {
   paymentMethod: string;
   subtotal: number;
   discountAmount: number;
+  gstTotal?: number;
+  gstInclusive?: boolean;
   totalAmount: number;
   paidAmount: number;
   udhaarAmount: number;
@@ -28,6 +30,8 @@ export interface PrintableReceiptData {
     qty: number;
     unit: string;
     unitPrice: number;
+    gstRate?: number;
+    gstAmount?: number;
     lineTotal: number;
   }>;
 }
@@ -105,6 +109,7 @@ export function ReceiptPrint({
                   <div className="truncate font-semibold">{item.name}</div>
                   <div className="text-[10px] text-slate-600">
                     {formatQty(item.qty, item.unit)} × {formatINR(item.unitPrice)}
+                    {item.gstRate && item.gstRate > 0 ? ` · GST ${item.gstRate}%` : ""}
                   </div>
                 </div>
                 <span className="shrink-0 font-semibold">{formatINR(item.lineTotal)}</span>
@@ -122,6 +127,22 @@ export function ReceiptPrint({
                 <span>Discount</span>
                 <span>-{formatINR(receipt.discountAmount)}</span>
               </div>
+            )}
+            {receipt.gstTotal !== undefined && receipt.gstTotal > 0 && (
+              <>
+                <div className="flex justify-between text-[10px] text-slate-600">
+                  <span>CGST ({receipt.gstInclusive ? "incl." : "added"})</span>
+                  <span>{formatINR(Math.round((receipt.gstTotal / 2) * 100) / 100)}</span>
+                </div>
+                <div className="flex justify-between text-[10px] text-slate-600">
+                  <span>SGST ({receipt.gstInclusive ? "incl." : "added"})</span>
+                  <span>{formatINR(Math.round((receipt.gstTotal - Math.round((receipt.gstTotal / 2) * 100) / 100) * 100) / 100)}</span>
+                </div>
+                <div className="flex justify-between text-[11px] font-semibold text-slate-700">
+                  <span>Total GST</span>
+                  <span>{formatINR(receipt.gstTotal)}</span>
+                </div>
+              </>
             )}
             <div className="flex justify-between border-t border-slate-300 pt-1 text-sm font-bold">
               <span>TOTAL</span>

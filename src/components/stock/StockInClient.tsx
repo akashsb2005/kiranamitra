@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/provider";
 import { useBarcodeWedge } from "@/lib/use-barcode-wedge";
 import { stockInSchema, supplierSchema } from "@/lib/validation/schemas";
-import { formatINR, formatQty } from "@/lib/money";
+import { calcGstProfit, formatINR, formatQty, GST_RATES } from "@/lib/money";
 import { daysUntilExpiry, generateIdempotencyKey } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -48,6 +48,8 @@ export function StockInClient({
   const [supplierId, setSupplierId] = useState("");
   const [qty, setQty] = useState("1");
   const [unitCost, setUnitCost] = useState("");
+  const [sellPrice, setSellPrice] = useState("");
+  const [gstRate, setGstRate] = useState("");
   const [batchNo, setBatchNo] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
   const [notes, setNotes] = useState("");
@@ -79,6 +81,8 @@ export function StockInClient({
       setLastBarcodeMiss(null);
       setProductId(matched.id);
       setUnitCost(String(matched.buy_price));
+      setSellPrice(String(matched.sell_price));
+      setGstRate(String(matched.gst_rate ?? 0));
       setSuccess(`Selected: ${matched.name}`);
     } else {
       setLastBarcodeMiss(cleaned);
@@ -143,6 +147,8 @@ export function StockInClient({
       supplier_id: supplierId || null,
       qty,
       unit_cost: unitCost === "" ? selectedProduct?.buy_price ?? 0 : unitCost,
+      sell_price: sellPrice.trim() === "" ? null : Number(sellPrice),
+      gst_rate: gstRate.trim() === "" ? null : Number(gstRate),
       batch_no: batchNo,
       expiry_date: expiryDate,
       notes,
@@ -169,6 +175,8 @@ export function StockInClient({
         p_notes: parsed.data.notes || null,
         p_update_buy_price: parsed.data.update_buy_price,
         p_client_request_id: parsed.data.client_request_id,
+        p_sell_price: parsed.data.sell_price ?? null,
+        p_gst_rate: parsed.data.gst_rate ?? null,
       });
 
       if (rpcErr) throw rpcErr;
@@ -186,6 +194,14 @@ export function StockInClient({
                 buy_price: parsed.data.update_buy_price
                   ? parsed.data.unit_cost
                   : p.buy_price,
+                sell_price:
+                  parsed.data.sell_price !== null && parsed.data.sell_price !== undefined
+                    ? parsed.data.sell_price
+                    : p.sell_price,
+                gst_rate:
+                  parsed.data.gst_rate !== null && parsed.data.gst_rate !== undefined
+                    ? parsed.data.gst_rate
+                    : p.gst_rate,
               }
             : p
         )
@@ -316,7 +332,11 @@ export function StockInClient({
               const id = e.target.value;
               setProductId(id);
               const p = products.find((item) => item.id === id);
-              if (p) setUnitCost(String(p.buy_price));
+              if (p) {
+                setUnitCost(String(p.buy_price));
+                setSellPrice(String(p.sell_price));
+                setGstRate(String(p.gst_rate ?? 0));
+              }
             }}
             required
             className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
@@ -380,7 +400,7 @@ export function StockInClient({
           </select>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Input
             label={`${t("stockIn.quantity")}${selectedProduct ? ` (${selectedProduct.unit})` : ""}`}
             type="number"
@@ -399,7 +419,46 @@ export function StockInClient({
             value={unitCost}
             onChange={(e) => setUnitCost(e.target.value)}
           />
+          <Input
+            label="Sell price (₹)"
+            type="number"
+            step="0.01"
+            min="0"
+            value={sellPrice}
+            onChange={(e) => setSellPrice(e.target.value)}
+            placeholder="Update sell ₹"
+          />
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              GST %
+            </label>
+            <select
+              value={gstRate}
+              onChange={(e) => setGstRate(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm min-h-[44px]"
+            >
+              <option value="">Keep</option>
+              {GST_RATES.map((r) => (
+                <option key={r} value={String(r)}>
+                  {r}%
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
+
+        {selectedProduct && Number(sellPrice || selectedProduct.sell_price) > 0 && (
+          <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-900">
+            {(() => {
+              const sp = Number(sellPrice || selectedProduct.sell_price) || 0;
+              const bp = Number(unitCost || selectedProduct.buy_price) || 0;
+              const gr = Number(gstRate !== "" ? gstRate : selectedProduct.gst_rate ?? 0) || 0;
+              const b = calcGstProfit(1, sp, bp, gr, true);
+              const totalExpProfit = calcGstProfit(Number(qty) || 0, sp, bp, gr, true).profitAmount;
+              return `Profit / ${selectedProduct.unit}: ${formatINR(b.profitAmount)} · Total expected profit on batch: ${formatINR(totalExpProfit)}`;
+            })()}
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-3">
           <Input

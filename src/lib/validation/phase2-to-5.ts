@@ -4,6 +4,8 @@ import { indianPhoneSchema } from "@/lib/validation/schemas";
 export const billItemSchema = z.object({
   product_id: z.string().uuid("Invalid product"),
   qty: z.coerce.number().positive("Quantity must be greater than 0").max(10000),
+  unit_sell_price: z.coerce.number().min(0).max(1_000_000).optional(),
+  update_product_price: z.boolean().optional(),
 });
 
 export const createBillSchema = z.object({

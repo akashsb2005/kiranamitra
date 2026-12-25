@@ -54,6 +54,71 @@ export function formatINR(amount: number, showDecimals = true): string {
   }).format(safe);
 }
 
+export const GST_RATES = [0, 5, 12, 18, 28] as const;
+
+export interface GstProfitBreakdown {
+  taxableAmount: number;
+  gstAmount: number;
+  cgst: number;
+  sgst: number;
+  lineTotal: number;
+  lineCost: number;
+  profitAmount: number;
+}
+
+/**
+ * Mirrors Postgres `calc_gst_profit(...)`.
+ * When `gstInclusive` is true (standard Indian MRP / kirana shelf prices),
+ * GST is extracted out of the shelf price before calculating net profit.
+ */
+export function calcGstProfit(
+  qty: number,
+  unitSellPrice: number,
+  unitBuyPrice: number,
+  gstRate: number,
+  gstInclusive = true
+): GstProfitBreakdown {
+  if (qty <= 0 || unitSellPrice < 0) {
+    return {
+      taxableAmount: 0,
+      gstAmount: 0,
+      cgst: 0,
+      sgst: 0,
+      lineTotal: 0,
+      lineCost: 0,
+      profitAmount: 0,
+    };
+  }
+  const rate = Math.max(0, gstRate || 0);
+  const raw = roundMoney(qty * unitSellPrice);
+  const lineCost = roundMoney(qty * Math.max(0, unitBuyPrice || 0));
+
+  let taxableAmount: number;
+  let gstAmount: number;
+  let lineTotal: number;
+
+  if (gstInclusive) {
+    lineTotal = raw;
+    if (rate > 0) {
+      taxableAmount = roundMoney(raw / (1 + rate / 100));
+      gstAmount = roundMoney(lineTotal - taxableAmount);
+    } else {
+      taxableAmount = raw;
+      gstAmount = 0;
+    }
+  } else {
+    taxableAmount = raw;
+    gstAmount = roundMoney((taxableAmount * rate) / 100);
+    lineTotal = roundMoney(taxableAmount + gstAmount);
+  }
+
+  const cgst = roundMoney(gstAmount / 2);
+  const sgst = roundMoney(gstAmount - cgst);
+  const profitAmount = roundMoney(taxableAmount - lineCost);
+
+  return { taxableAmount, gstAmount, cgst, sgst, lineTotal, lineCost, profitAmount };
+}
+
 export function formatQty(qty: number, unit?: string): string {
   const rounded = roundQty(qty);
   const str = Number.isInteger(rounded) ? String(rounded) : rounded.toString();

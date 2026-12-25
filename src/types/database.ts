@@ -58,6 +58,7 @@ export interface Shop {
   allow_delivery: boolean;
   allow_negative_stock: boolean;
   staff_can_confirm_payment: boolean;
+  gst_inclusive?: boolean;
   subscription_status: SubscriptionStatus;
   trial_ends_at: string;
   current_period_end: string | null;
@@ -112,6 +113,7 @@ export interface Product {
   allow_loose_weight: boolean;
   buy_price: number;
   sell_price: number;
+  gst_rate?: number;
   mrp: number | null;
   stock_qty: number;
   low_stock_level: number;
@@ -219,10 +221,12 @@ export interface Bill {
   payment_status: PaymentStatus;
   subtotal: number;
   discount_amount: number;
+  gst_total?: number;
   total_amount: number;
   paid_amount: number;
   udhaar_amount: number;
   cost_total: number;
+  profit_total?: number;
   status: BillStatus;
   offline_created: boolean;
   billed_at: string;
@@ -242,8 +246,12 @@ export interface BillItem {
   qty: number;
   unit_sell_price: number;
   unit_buy_price: number;
+  gst_rate?: number;
+  taxable_amount?: number;
+  gst_amount?: number;
   line_total: number;
   line_cost: number;
+  profit_amount?: number;
 }
 
 export interface UdhaarLedgerEntry {
@@ -281,8 +289,10 @@ export interface Order {
   paid_confirmed_by: string | null;
   status: OrderStatus;
   subtotal: number;
+  gst_total?: number;
   total_amount: number;
   cost_total: number;
+  profit_total?: number;
   bill_id: string | null;
   created_at: string;
   updated_at: string;
@@ -299,7 +309,24 @@ export interface OrderItem {
   qty: number;
   unit_sell_price: number;
   unit_buy_price: number;
+  gst_rate?: number;
+  taxable_amount?: number;
+  gst_amount?: number;
   line_total: number;
+  profit_amount?: number;
+}
+
+export interface ExportRecord {
+  id: string;
+  shop_id: string;
+  report_type: string;
+  date_from: string;
+  date_to: string;
+  summary: Record<string, number | string>;
+  row_count: number;
+  csv_filename: string;
+  exported_by: string | null;
+  created_at: string;
 }
 
 export interface PublicCatalogProduct {

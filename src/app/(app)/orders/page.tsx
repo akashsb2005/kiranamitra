@@ -17,9 +17,8 @@ export default async function OrdersPage() {
 
   return (
     <OrdersClient
-      shopId={ctx.shop.id}
-      shopName={ctx.shop.name}
-      shopSlug={ctx.shop.slug}
+      shop={ctx.shop}
+      isOwner={ctx.role === "owner" || ctx.isPlatformAdmin}
       isWritable={ctx.isWritable}
       initialOrders={(orders ?? []) as Order[]}
     />

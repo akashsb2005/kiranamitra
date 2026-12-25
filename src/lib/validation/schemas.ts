@@ -70,6 +70,7 @@ export const productSchema = z
     allow_loose_weight: z.boolean().default(false),
     buy_price: z.coerce.number().min(0, "Buy price cannot be negative").max(1_000_000),
     sell_price: z.coerce.number().min(0, "Sell price cannot be negative").max(1_000_000),
+    gst_rate: z.coerce.number().min(0).max(28).default(0),
     mrp: z.coerce.number().min(0).max(1_000_000).optional().nullable(),
     stock_qty: z.coerce.number().min(-100000).max(1_000_000).default(0),
     low_stock_level: z.coerce.number().min(0).max(1_000_000).default(5),
@@ -87,6 +88,8 @@ export const stockInSchema = z.object({
   supplier_id: z.string().uuid().optional().nullable().or(z.literal("")),
   qty: z.coerce.number().positive("Quantity must be greater than 0").max(1_000_000),
   unit_cost: z.coerce.number().min(0, "Cost cannot be negative").max(1_000_000),
+  sell_price: z.coerce.number().min(0).max(1_000_000).optional().nullable(),
+  gst_rate: z.coerce.number().min(0).max(28).optional().nullable(),
   batch_no: z.string().trim().max(64).optional().or(z.literal("")),
   expiry_date: z
     .string()
