@@ -2,7 +2,7 @@
   "app": {
     "name": "KiranaMitra",
     "tagline": "Simple digital counter for local Indian shops",
-    "priceBadge": "₹299/month · 14-day free trial",
+    "priceBadge": "₹299/month · 10-minute free trial",
     "offlineNotice": "You are offline. Some actions are paused until internet returns.",
     "readOnlyBanner": "Your trial or plan has ended. Your data is safe in read-only mode. Renew at ₹299/month to continue adding or editing."
   },
@@ -61,7 +61,7 @@
   },
   "onboarding": {
     "title": "Set up your shop",
-    "subtitle": "Start your 14-day free trial. Then just ₹299/month.",
+    "subtitle": "Start your 10-minute free trial. Then just ₹299/month.",
     "shopName": "Shop name (English)",
     "shopNameLocal": "Shop name (Kannada)",
     "shopSlug": "Public QR catalog link",
@@ -71,7 +71,7 @@
     "pincode": "Pincode",
     "address": "Shop address",
     "defaultLanguage": "Default shop language",
-    "submit": "Start 14-day free trial"
+    "submit": "Start 10-minute free trial"
   },
   "dashboard": {
     "welcome": "Welcome back",
@@ -169,12 +169,12 @@
   "landing": {
     "heroTitle": "Run your kirana store smarter, right from your phone",
     "heroSubtitle": "Fast billing, barcode stock-in, QR customer orders, UPI/Cash tracking, Udhaar ledger & Kannada support — built for Indian shops.",
-    "ctaStart": "Start 14-day free trial",
+    "ctaStart": "Start 10-minute free trial",
     "ctaLogin": "Shop owner login",
     "priceTitle": "Simple pricing",
     "priceAmount": "₹299",
     "priceUnit": "/ month per shop",
-    "priceSub": "14-day free trial · No hidden fees · Works on budget Android phones",
+    "priceSub": "10-minute free trial · No hidden fees · Works on budget Android phones",
     "feat1Title": "Barcode & Expiry Stock",
     "feat1Desc": "Use a phone camera or USB/Bluetooth scanner to stock in and catch expiring items early.",
     "feat2Title": "Offline Counter Billing",

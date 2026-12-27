@@ -4,7 +4,7 @@
 -- idempotency for offline billing sync, and subscription write guards.
 -- ==============================================================================
 
--- 1. Create Shop + Owner + 14-day Trial
+-- 1. Create Shop + Owner + 10-minute Trial
 create or replace function create_shop_with_owner(
   p_name text,
   p_slug text,
@@ -59,7 +59,7 @@ begin
     nullif(trim(coalesce(p_upi_id, '')), ''),
     trim(p_name),
     'trialing',
-    now() + interval '14 days'
+    now() + interval '10 minutes'
   ) returning id into v_shop_id;
 
   insert into public.shop_counters (shop_id) values (v_shop_id);

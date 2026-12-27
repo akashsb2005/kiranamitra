@@ -31,3 +31,15 @@ tsconfig.tsbuildinfo
 /iot/simulator/node_modules
 /iot/bridge/node_modules
 
+# mobile build outputs
+/mobile/node_modules
+/mobile/android/.gradle
+/mobile/android/build
+/mobile/android/app/build
+/mobile/android/local.properties
+/mobile/ios/App/Pods
+/mobile/ios/App/build
+/mobile/*.apk
+/mobile/*.aab
+/mobile/*.ipa
+

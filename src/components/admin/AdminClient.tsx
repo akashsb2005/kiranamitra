@@ -226,7 +226,7 @@ export function AdminClient({
           <div className="card-3d-dark rounded-2xl p-3.5">
             <Clock className="h-4 w-4 text-cyan-300" />
             <p className="mt-2 text-2xl font-extrabold text-cyan-300">{counts.trialing}</p>
-            <p className="text-[11px] text-slate-400">14d Trial</p>
+            <p className="text-[11px] text-slate-400">10m Trial</p>
           </div>
           <div className="card-3d-dark rounded-2xl p-3.5">
             <Activity className="h-4 w-4 text-rose-400" />
@@ -398,13 +398,13 @@ export function AdminClient({
                                 onClick={() =>
                                   updateShop(
                                     s.id,
-                                    { extend_trial_days: 14 },
-                                    `Extended ${s.name} trial by +14 days.`
+                                    { extend_trial_minutes: 10 },
+                                    `Extended ${s.name} trial by +10 minutes.`
                                   )
                                 }
                                 className="rounded-lg border border-slate-600 bg-slate-800 px-2 py-1.5 text-[11px] font-semibold text-slate-200"
                               >
-                                +14d
+                                +10m
                               </button>
                             </div>
                           </td>
@@ -596,18 +596,10 @@ export function AdminClient({
                 <button
                   type="button"
                   disabled={busy === selected.shop.id}
-                  onClick={() => updateShop(selected.shop.id, { extend_trial_minutes: 10 }, "Set 10-minute test trial.")}
-                  className="rounded-xl bg-indigo-500/20 border border-indigo-400/40 px-3 py-2 text-xs font-bold text-indigo-200"
-                >
-                  10m Test Trial
-                </button>
-                <button
-                  type="button"
-                  disabled={busy === selected.shop.id}
-                  onClick={() => updateShop(selected.shop.id, { extend_trial_days: 14 }, "Extended trial +14d.")}
+                  onClick={() => updateShop(selected.shop.id, { extend_trial_minutes: 10 }, "Extended trial +10 minutes.")}
                   className="rounded-xl bg-cyan-500/20 border border-cyan-400/40 px-3 py-2 text-xs font-bold text-cyan-200"
                 >
-                  +14d Free Trial
+                  +10m Free Trial
                 </button>
                 <button
                   type="button"

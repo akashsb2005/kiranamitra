@@ -121,9 +121,9 @@ create table shops (
   allow_delivery boolean not null default false,
   allow_negative_stock boolean not null default true,
   staff_can_confirm_payment boolean not null default true,
-  -- Subscription state (₹299/month via Razorpay, 14-day trial)
+  -- Subscription state (₹299/month via Razorpay, 10-minute trial)
   subscription_status subscription_status not null default 'trialing',
-  trial_ends_at timestamptz not null default (now() + interval '14 days'),
+  trial_ends_at timestamptz not null default (now() + interval '10 minutes'),
   current_period_end timestamptz,
   grace_until timestamptz,
   razorpay_customer_id text,

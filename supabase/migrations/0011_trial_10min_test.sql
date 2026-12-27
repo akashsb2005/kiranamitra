@@ -1,8 +1,5 @@
 -- ==============================================================================
--- Kirana SaaS PWA — Migration 0011: 10-Minute Trial (TEST MODE)
--- To switch back to 14-day production trials later, replace
---   interval '10 minutes'  ->  interval '14 days'
--- and re-run in Supabase SQL Editor.
+-- Kirana SaaS PWA — Migration 0011: Set Main Trial Duration to 10 Minutes
 -- ==============================================================================
 
 alter table shops
@@ -77,12 +74,9 @@ begin
   insert into public.audit_logs (shop_id, actor_id, action, entity_type, entity_id, meta)
   values (
     v_shop_id, v_user_id, 'shop.created', 'shop', v_shop_id::text,
-    jsonb_build_object('slug', lower(trim(p_slug)), 'trial', '10_minutes_test')
+    jsonb_build_object('slug', lower(trim(p_slug)))
   );
 
   return v_shop_id;
 end;
 $$;
-
--- Optional: uncomment to reset a specific existing shop to expire in 10 minutes:
--- update shops set subscription_status = 'trialing', trial_ends_at = now() + interval '10 minutes' where slug = 'YOUR_SHOP_SLUG';
