@@ -44,4 +44,5 @@ tsconfig.tsbuildinfo
 /mobile/*.ipa
 *.jks
 *.keystore
+*.b64
 
