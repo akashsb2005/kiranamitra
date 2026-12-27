@@ -19,26 +19,32 @@ import { daysUntilExpiry, generateIdempotencyKey } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { CameraBarcodeScanner } from "@/components/CameraBarcodeScanner";
-import type { Product, StockBatch, StockMovement, Supplier } from "@/types/database";
+import { StockOutPanel } from "@/components/stock/StockOutPanel";
+import type { Customer, Product, StockBatch, StockMovement, Supplier } from "@/types/database";
 
 interface StockInClientProps {
   shopId: string;
+  gstInclusive: boolean;
   isWritable: boolean;
   initialProducts: Product[];
   initialSuppliers: Supplier[];
+  initialCustomers: Customer[];
   initialBatches: StockBatch[];
   initialMovements: StockMovement[];
 }
 
 export function StockInClient({
   shopId,
+  gstInclusive,
   isWritable,
   initialProducts,
   initialSuppliers,
+  initialCustomers,
   initialBatches,
   initialMovements,
 }: StockInClientProps) {
   const { locale, t } = useI18n();
+  const [mode, setMode] = useState<"in" | "out">("in");
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [suppliers, setSuppliers] = useState<Supplier[]>(initialSuppliers);
   const [batches, setBatches] = useState<StockBatch[]>(initialBatches);
@@ -51,6 +57,7 @@ export function StockInClient({
   const [sellPrice, setSellPrice] = useState("");
   const [gstRate, setGstRate] = useState("");
   const [batchNo, setBatchNo] = useState("");
+  const [batchLabel, setBatchLabel] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
   const [notes, setNotes] = useState("");
   const [updateBuyPrice, setUpdateBuyPrice] = useState(true);
@@ -177,6 +184,7 @@ export function StockInClient({
         p_client_request_id: parsed.data.client_request_id,
         p_sell_price: parsed.data.sell_price ?? null,
         p_gst_rate: parsed.data.gst_rate ?? null,
+        p_batch_label: batchLabel.trim() || null,
       });
 
       if (rpcErr) throw rpcErr;
@@ -263,6 +271,7 @@ export function StockInClient({
       );
       setQty("1");
       setBatchNo("");
+      setBatchLabel("");
       setExpiryDate("");
       setNotes("");
       setRequestKey(generateIdempotencyKey());
@@ -275,9 +284,33 @@ export function StockInClient({
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="text-xl font-extrabold text-slate-900">{t("stockIn.title")}</h2>
-        <p className="mt-1 text-xs text-slate-500">{t("stockIn.subtitle")}</p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-extrabold text-slate-900">Stock In / Out</h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Track multi-price batches on incoming stock, and walk-in / no-phone sales on outgoing stock.
+          </p>
+        </div>
+        <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+          <button
+            type="button"
+            onClick={() => setMode("in")}
+            className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+              mode === "in" ? "bg-teal-700 text-white" : "text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            + Stock In
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("out")}
+            className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+              mode === "out" ? "bg-amber-500 text-white" : "text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            − Stock Out (Walk-In)
+          </button>
+        </div>
       </div>
 
       {/* Scanner status strip */}
@@ -304,10 +337,37 @@ export function StockInClient({
         </div>
       )}
 
-      {/* Stock-in Form */}
+      {mode === "out" ? (
+        <StockOutPanel
+          shopId={shopId}
+          isWritable={isWritable}
+          products={products}
+          customers={initialCustomers}
+          batches={batches}
+          gstInclusive={gstInclusive}
+          onOpenCamera={() => setCameraOpen(true)}
+          selectedProductId={productId}
+          onSelectProductId={setProductId}
+          onCompleted={(pid, newStock, usedBatchId, qtyUsed) => {
+            setProducts((prev) =>
+              prev.map((p) => (p.id === pid ? { ...p, stock_qty: newStock } : p))
+            );
+            if (usedBatchId) {
+              setBatches((prev) =>
+                prev.map((b) =>
+                  b.id === usedBatchId
+                    ? { ...b, qty_remaining: Math.max(0, Number(b.qty_remaining) - qtyUsed) }
+                    : b
+                )
+              );
+            }
+          }}
+        />
+      ) : (
+      /* Stock-in Form */
       <form
         onSubmit={handleSubmit}
-        className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 space-y-4 shadow-xs"
+        className="card-3d rounded-2xl p-4 sm:p-5 space-y-4"
       >
         {error && (
           <div className="flex gap-2 rounded-xl bg-red-50 border border-red-200 p-3 text-xs font-medium text-red-700">
@@ -460,7 +520,13 @@ export function StockInClient({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Input
+            label="Lot / Price Label (optional)"
+            value={batchLabel}
+            onChange={(e) => setBatchLabel(e.target.value)}
+            placeholder="e.g. Old ₹48 Rice Lot / Festival Lot"
+          />
           <Input
             label={`${t("stockIn.batchNo")} (${t("common.optional")})`}
             value={batchNo}
@@ -502,6 +568,7 @@ export function StockInClient({
           <span>{submitting ? t("common.loading") : t("stockIn.submit")}</span>
         </Button>
       </form>
+      )}
 
       {/* Tabs: Recent Entries / Expiring / Movement Log */}
       <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">

@@ -3,6 +3,7 @@ import type { PaymentMethod, Product } from "@/types/database";
 
 export interface QueuedBillItem {
   product_id: string;
+  batch_id?: string | null;
   product_name: string;
   unit: string;
   qty: number;

@@ -44,6 +44,25 @@ export function isLowStock(stockQty: number, lowStockLevel: number): boolean {
   return stockQty <= lowStockLevel;
 }
 
+/**
+ * Computes Weighted Average Cost (WAC) across active remaining batches of the
+ * same product purchased at different prices.
+ */
+export function calcWeightedAvgCost(
+  batches: Array<{ qty_remaining: number; unit_cost: number }>
+): number {
+  let totalQty = 0;
+  let totalCost = 0;
+  for (const b of batches) {
+    const q = Math.max(0, Number(b.qty_remaining) || 0);
+    const c = Math.max(0, Number(b.unit_cost) || 0);
+    totalQty += q;
+    totalCost += q * c;
+  }
+  if (totalQty <= 0) return 0;
+  return roundMoney(totalCost / totalQty);
+}
+
 export function formatINR(amount: number, showDecimals = true): string {
   const safe = Number.isFinite(amount) ? amount : 0;
   return new Intl.NumberFormat("en-IN", {

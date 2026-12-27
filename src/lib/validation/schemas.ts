@@ -91,6 +91,7 @@ export const stockInSchema = z.object({
   sell_price: z.coerce.number().min(0).max(1_000_000).optional().nullable(),
   gst_rate: z.coerce.number().min(0).max(28).optional().nullable(),
   batch_no: z.string().trim().max(64).optional().or(z.literal("")),
+  batch_label: z.string().trim().max(80).optional().or(z.literal("")),
   expiry_date: z
     .string()
     .trim()

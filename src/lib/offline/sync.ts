@@ -31,6 +31,7 @@ export async function syncOfflineBills(shopId: string): Promise<SyncResult> {
           client_bill_id: bill.client_bill_id,
           items: bill.items.map((item) => ({
             product_id: item.product_id,
+            batch_id: item.batch_id ?? null,
             qty: item.qty,
             unit_sell_price: item.unit_sell_price,
             update_product_price: item.update_product_price ?? false,

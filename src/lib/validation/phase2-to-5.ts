@@ -3,9 +3,28 @@ import { indianPhoneSchema } from "@/lib/validation/schemas";
 
 export const billItemSchema = z.object({
   product_id: z.string().uuid("Invalid product"),
+  batch_id: z.string().uuid().optional().nullable(),
   qty: z.coerce.number().positive("Quantity must be greater than 0").max(10000),
   unit_sell_price: z.coerce.number().min(0).max(1_000_000).optional(),
   update_product_price: z.boolean().optional(),
+});
+
+export const stockOutSchema = z.object({
+  product_id: z.string().uuid("Select a valid product"),
+  qty: z.coerce.number().positive("Quantity must be greater than 0").max(100000),
+  reason: z.enum([
+    "walk_in_sale",
+    "damaged",
+    "expired",
+    "internal_use",
+    "return_to_supplier",
+    "other",
+  ]),
+  batch_id: z.string().uuid().optional().nullable().or(z.literal("")),
+  unit_sell_price: z.coerce.number().min(0).max(1_000_000).optional().nullable(),
+  payment_mode: z.enum(["cash", "upi", "udhaar", "none"]).default("cash"),
+  customer_id: z.string().uuid().optional().nullable().or(z.literal("")),
+  note: z.string().trim().max(300).optional().or(z.literal("")),
 });
 
 export const createBillSchema = z.object({

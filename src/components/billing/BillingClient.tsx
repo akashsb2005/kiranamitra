@@ -20,6 +20,7 @@ import { useBarcodeWedge } from "@/lib/use-barcode-wedge";
 import {
   calcGstProfit,
   calcLineTotal,
+  calcWeightedAvgCost,
   formatINR,
   formatQty,
   roundMoney,
@@ -39,12 +40,13 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { CameraBarcodeScanner } from "@/components/CameraBarcodeScanner";
 import { ReceiptPrint, type PrintableReceiptData } from "@/components/billing/ReceiptPrint";
-import type { Customer, PaymentMethod, Product, Shop } from "@/types/database";
+import type { Customer, PaymentMethod, Product, Shop, StockBatch } from "@/types/database";
 
 interface CartItem {
   product: Product;
   qty: number;
   sellPrice: number;
+  batchId?: string | null;
 }
 
 interface BillingClientProps {
@@ -52,6 +54,7 @@ interface BillingClientProps {
   isWritable: boolean;
   initialProducts: Product[];
   initialCustomers: Customer[];
+  initialBatches?: StockBatch[];
 }
 
 export function BillingClient({
@@ -59,10 +62,12 @@ export function BillingClient({
   isWritable,
   initialProducts,
   initialCustomers,
+  initialBatches = [],
 }: BillingClientProps) {
   const { locale, t } = useI18n();
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [customers] = useState<Customer[]>(initialCustomers);
+  const [batches] = useState<StockBatch[]>(initialBatches);
   const [query, setQuery] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [updatePrices, setUpdatePrices] = useState(false);
@@ -185,10 +190,21 @@ export function BillingClient({
     let gst = 0;
     let profit = 0;
     for (const item of cart) {
+      const prodBatches = batches.filter(
+        (b) => b.product_id === item.product.id && Number(b.qty_remaining) > 0
+      );
+      const chosenBatch = item.batchId
+        ? prodBatches.find((b) => b.id === item.batchId)
+        : null;
+      const effBuy = chosenBatch
+        ? Number(chosenBatch.unit_cost)
+        : prodBatches.length > 0
+        ? calcWeightedAvgCost(prodBatches)
+        : Number(item.product.buy_price);
       const b = calcGstProfit(
         item.qty,
         item.sellPrice,
-        Number(item.product.buy_price),
+        effBuy,
         Number(item.product.gst_rate ?? 0),
         gstInclusive
       );
@@ -201,7 +217,7 @@ export function BillingClient({
       gstTotal: roundMoney(gst),
       grossProfit: roundMoney(profit),
     };
-  }, [cart, gstInclusive]);
+  }, [cart, gstInclusive, batches]);
 
   const subtotal = billTotals.subtotal;
   const gstTotal = billTotals.gstTotal;
@@ -275,6 +291,7 @@ export function BillingClient({
         );
         return {
           product_id: i.product.id,
+          batch_id: i.batchId ?? null,
           product_name: i.product.name,
           unit: i.product.unit,
           qty: i.qty,
@@ -311,6 +328,7 @@ export function BillingClient({
             client_bill_id: clientBillId,
             items: cart.map((i) => ({
               product_id: i.product.id,
+              batch_id: i.batchId ?? null,
               qty: i.qty,
               unit_sell_price: i.sellPrice,
               update_product_price: updatePrices,
@@ -612,6 +630,48 @@ export function BillingClient({
                       </span>
                     )}
                   </div>
+                  {(() => {
+                    const prodBatches = batches.filter(
+                      (b) => b.product_id === item.product.id && Number(b.qty_remaining) > 0
+                    );
+                    if (prodBatches.length <= 1) return null;
+                    return (
+                      <select
+                        value={item.batchId ?? ""}
+                        onChange={(e) => {
+                          const bid = e.target.value || null;
+                          const chosen = prodBatches.find((b) => b.id === bid);
+                          setCart((prev) =>
+                            prev.map((c) =>
+                              c.product.id === item.product.id
+                                ? {
+                                    ...c,
+                                    batchId: bid,
+                                    sellPrice:
+                                      chosen && chosen.batch_sell_price !== null && chosen.batch_sell_price !== undefined
+                                        ? Number(chosen.batch_sell_price)
+                                        : c.sellPrice,
+                                  }
+                                : c
+                            )
+                          );
+                        }}
+                        className="w-full rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-900"
+                      >
+                        <option value="">
+                          Auto FIFO ({prodBatches.length} price lots)
+                        </option>
+                        {prodBatches.map((b) => (
+                          <option key={b.id} value={b.id}>
+                            {b.batch_label || b.batch_no || b.created_at.slice(0, 10)} · Buy{" "}
+                            {formatINR(Number(b.unit_cost))} / Sell{" "}
+                            {formatINR(Number(b.batch_sell_price ?? item.product.sell_price))} (
+                            {formatQty(Number(b.qty_remaining), item.product.unit)})
+                          </option>
+                        ))}
+                      </select>
+                    );
+                  })()}
                 </div>
                 );
               })}

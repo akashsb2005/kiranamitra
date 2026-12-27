@@ -132,9 +132,11 @@ export interface StockBatch {
   product_id: string;
   supplier_id: string | null;
   batch_no: string | null;
+  batch_label?: string | null;
   qty_received: number;
   qty_remaining: number;
   unit_cost: number;
+  batch_sell_price?: number | null;
   expiry_date: string | null;
   notes: string | null;
   client_request_id: string | null;
@@ -243,6 +245,7 @@ export interface BillItem {
   shop_id: string;
   bill_id: string;
   product_id: string | null;
+  batch_id?: string | null;
   product_name_snapshot: string;
   unit_snapshot: ProductUnit;
   qty: number;
