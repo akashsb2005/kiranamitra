@@ -42,4 +42,6 @@ tsconfig.tsbuildinfo
 /mobile/*.apk
 /mobile/*.aab
 /mobile/*.ipa
+*.jks
+*.keystore
 

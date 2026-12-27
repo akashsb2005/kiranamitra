@@ -63,3 +63,35 @@ Both Google Play and Apple App Store check that apps provide real native value a
 - Add a public Privacy Policy URL (covering camera barcode scanning, customer name/phone, and order history).
 - Keep your production URL (`https://kiranamitra-omega.vercel.app`) accessible with **Vercel Deployment Protection OFF**.
 - Test UPI deep links (`upi://pay`), camera barcode scan, and offline retry on a real phone.
+
+
+---
+
+## Hardened Signed Release APK & Play Store AAB (₹0 via GitHub Secrets)
+
+The Android manifest already enforces:
+- `android:allowBackup="false"` (prevents Android Auto Backup / `adb backup` of session data)
+- `android:usesCleartextTraffic="false"` (HTTPS-only at OS level)
+- `debuggable false` on release builds
+
+To make **`Build Android App`** output a **signed `app-release.apk`** (and Play Store-ready **`app-release.aab`**) with zero Android Studio install:
+
+1. Generate your private signing keystore once in **CMD** (store it safely in Google Drive/USB — **never commit it to GitHub**):
+   ```bat
+   keytool -genkey -v -keystore kiranamitra-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias kiranamitra
+   ```
+2. Convert the keystore to base64 in **CMD**:
+   ```bat
+   certutil -encode kiranamitra-release.jks keystore.b64
+   ```
+   Open `keystore.b64`, copy only the base64 lines between `-----BEGIN CERTIFICATE-----` and `-----END CERTIFICATE-----` (remove line breaks if you like — `base64 --decode` handles multi-line too).
+3. Go to **GitHub Repo → Settings → Secrets and variables → Actions → New repository secret** and add these 4 secrets:
+   - `ANDROID_KEYSTORE_BASE64` — contents of `keystore.b64`
+   - `ANDROID_KEYSTORE_PASSWORD` — keystore password you picked
+   - `ANDROID_KEY_ALIAS` — `kiranamitra`
+   - `ANDROID_KEY_PASSWORD` — key password (usually same as keystore password)
+4. Push or run **Actions → `Build Android App` → Run workflow**.
+   You'll get two downloadable artifacts:
+   - **`KiranaMitra-Android-Release-APK`** (`app-release.apk` — safe to share directly, `debuggable=false`, signed with your own key!)
+   - **`KiranaMitra-Android-PlayStore-AAB`** (`app-release.aab` — ready whenever you decide to publish on Play Store!)
+   *(Delete local `keystore.b64` afterwards; keep `kiranamitra-release.jks` backed up safely.)*
