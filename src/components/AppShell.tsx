@@ -33,6 +33,7 @@ interface AppShellProps {
   role: ShopRole;
   isWritable: boolean;
   trialDaysLeft: number;
+  trialMinutesLeft?: number;
   subscriptionStatus: string;
   isPlatformAdmin?: boolean;
   themePreset?: string | null;
@@ -67,6 +68,7 @@ export function AppShell({
   role,
   isWritable,
   trialDaysLeft,
+  trialMinutesLeft,
   subscriptionStatus,
   isPlatformAdmin = false,
   themePreset,
@@ -175,7 +177,9 @@ export function AppShell({
         <div className="border-t border-slate-100 p-3 space-y-2">
           <div className="rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
             {subscriptionStatus === "trialing" && isWritable
-              ? t("dashboard.trialLeft", { days: trialDaysLeft })
+              ? trialMinutesLeft !== undefined && trialMinutesLeft < 1440
+                ? `Free trial: ${trialMinutesLeft} min left`
+                : t("dashboard.trialLeft", { days: trialDaysLeft })
               : isWritable
               ? t("dashboard.activePlan")
               : t("dashboard.readOnly")}
@@ -205,7 +209,9 @@ export function AppShell({
               </h1>
               <p className="text-[11px] text-slate-500 md:hidden">
                 {subscriptionStatus === "trialing" && isWritable
-                  ? t("dashboard.trialLeft", { days: trialDaysLeft })
+                  ? trialMinutesLeft !== undefined && trialMinutesLeft < 1440
+                    ? `Free trial: ${trialMinutesLeft} min left`
+                    : t("dashboard.trialLeft", { days: trialDaysLeft })
                   : isWritable
                   ? t("dashboard.activePlan")
                   : t("dashboard.readOnly")}

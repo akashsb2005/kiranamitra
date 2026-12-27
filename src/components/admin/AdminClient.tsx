@@ -596,6 +596,14 @@ export function AdminClient({
                 <button
                   type="button"
                   disabled={busy === selected.shop.id}
+                  onClick={() => updateShop(selected.shop.id, { extend_trial_minutes: 10 }, "Set 10-minute test trial.")}
+                  className="rounded-xl bg-indigo-500/20 border border-indigo-400/40 px-3 py-2 text-xs font-bold text-indigo-200"
+                >
+                  10m Test Trial
+                </button>
+                <button
+                  type="button"
+                  disabled={busy === selected.shop.id}
                   onClick={() => updateShop(selected.shop.id, { extend_trial_days: 14 }, "Extended trial +14d.")}
                   className="rounded-xl bg-cyan-500/20 border border-cyan-400/40 px-3 py-2 text-xs font-bold text-cyan-200"
                 >

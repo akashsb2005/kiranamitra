@@ -66,7 +66,7 @@ export const getActiveShopContext = cache(async (): Promise<ActiveShopContext | 
   const shop = (Array.isArray(membership.shop) ? membership.shop[0] : membership.shop) as Shop;
   const role = membership.role as ShopRole;
   const isPlatformAdmin = Boolean(profile?.is_platform_admin);
-  const { isWritable, trialDaysLeft } = computeShopWritability(shop);
+  const { isWritable, trialDaysLeft, trialMinutesLeft } = computeShopWritability(shop);
 
   const preferredLocale = await getRequestLocale(
     (profile?.preferred_locale as Locale) || shop.default_locale || DEFAULT_LOCALE
@@ -77,6 +77,7 @@ export const getActiveShopContext = cache(async (): Promise<ActiveShopContext | 
     role,
     isWritable: isPlatformAdmin || isWritable,
     trialDaysLeft,
+    trialMinutesLeft,
     isPlatformAdmin,
     userId: user.id,
     userEmail: user.email ?? null,

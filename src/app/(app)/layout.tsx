@@ -40,6 +40,7 @@ export default async function ProtectedAppLayout({
       role={ctx.role}
       isWritable={ctx.isWritable}
       trialDaysLeft={ctx.trialDaysLeft}
+      trialMinutesLeft={ctx.trialMinutesLeft}
       subscriptionStatus={ctx.shop.subscription_status}
       isPlatformAdmin={ctx.isPlatformAdmin}
       themePreset={ctx.shop.theme_preset}

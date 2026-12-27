@@ -40,30 +40,32 @@ export function isValidIndianPhone(input: string): boolean {
 export function computeShopWritability(
   shop: Pick<Shop, "is_active" | "subscription_status" | "trial_ends_at" | "current_period_end" | "grace_until">,
   now: Date = new Date()
-): { isWritable: boolean; trialDaysLeft: number } {
+): { isWritable: boolean; trialDaysLeft: number; trialMinutesLeft: number } {
   if (!shop.is_active) {
-    return { isWritable: false, trialDaysLeft: 0 };
+    return { isWritable: false, trialDaysLeft: 0, trialMinutesLeft: 0 };
   }
 
   const nowMs = now.getTime();
   const trialEndMs = new Date(shop.trial_ends_at).getTime();
-  const trialDaysLeft = Math.max(0, Math.ceil((trialEndMs - nowMs) / (1000 * 60 * 60 * 24)));
+  const diffMs = Math.max(0, trialEndMs - nowMs);
+  const trialDaysLeft = Math.max(0, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+  const trialMinutesLeft = Math.max(0, Math.ceil(diffMs / (1000 * 60)));
 
   if (shop.grace_until && nowMs <= new Date(shop.grace_until).getTime()) {
-    return { isWritable: true, trialDaysLeft };
+    return { isWritable: true, trialDaysLeft, trialMinutesLeft };
   }
 
   if (shop.subscription_status === "trialing") {
-    return { isWritable: nowMs <= trialEndMs, trialDaysLeft };
+    return { isWritable: nowMs <= trialEndMs, trialDaysLeft, trialMinutesLeft };
   }
 
   if (shop.subscription_status === "active") {
-    if (!shop.current_period_end) return { isWritable: true, trialDaysLeft };
+    if (!shop.current_period_end) return { isWritable: true, trialDaysLeft, trialMinutesLeft };
     const graceWindowMs = new Date(shop.current_period_end).getTime() + 2 * 24 * 60 * 60 * 1000;
-    return { isWritable: nowMs <= graceWindowMs, trialDaysLeft };
+    return { isWritable: nowMs <= graceWindowMs, trialDaysLeft, trialMinutesLeft };
   }
 
-  return { isWritable: false, trialDaysLeft };
+  return { isWritable: false, trialDaysLeft, trialMinutesLeft };
 }
 
 export function generateIdempotencyKey(): string {

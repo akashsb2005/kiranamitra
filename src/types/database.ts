@@ -182,6 +182,7 @@ export interface ActiveShopContext {
   role: ShopRole;
   isWritable: boolean;
   trialDaysLeft: number;
+  trialMinutesLeft?: number;
   isPlatformAdmin: boolean;
   userId: string;
   userEmail: string | null;

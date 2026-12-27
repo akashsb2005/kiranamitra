@@ -29,6 +29,7 @@ export async function PATCH(
   const body = (await request.json()) as {
     subscription_status?: SubscriptionStatus;
     extend_trial_days?: number;
+    extend_trial_minutes?: number;
     activate_days?: number;
     is_active?: boolean;
     accept_public_orders?: boolean;
@@ -49,6 +50,15 @@ export async function PATCH(
   if (body.extend_trial_days && body.extend_trial_days > 0 && body.extend_trial_days <= 90) {
     const newEnd = new Date();
     newEnd.setDate(newEnd.getDate() + body.extend_trial_days);
+    update.trial_ends_at = newEnd.toISOString();
+    update.subscription_status = "trialing";
+  }
+  if (
+    body.extend_trial_minutes &&
+    body.extend_trial_minutes > 0 &&
+    body.extend_trial_minutes <= 1440
+  ) {
+    const newEnd = new Date(Date.now() + body.extend_trial_minutes * 60 * 1000);
     update.trial_ends_at = newEnd.toISOString();
     update.subscription_status = "trialing";
   }
