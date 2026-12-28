@@ -65,11 +65,31 @@ export async function updateSession(request: NextRequest) {
     }
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Fast local cookie check first (0ms) — avoids redundant Auth network call on every tap.
+  // If cookie is missing -> redirect immediately. If present, getSession() validates expiry
+  // locally and only hits Supabase Auth when the access token actually needs refreshing (~once/hr).
+  // Authoritative cryptographic verification (supabase.auth.getUser()) still runs once inside
+  // getActiveShopContext(), /admin, and every API route before returning any data.
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
 
-  if (!user) {
+  if (!hasAuthCookie) {
+    const loginUrl = request.nextUrl.clone();
+    if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+      loginUrl.pathname = "/admin/login";
+      return NextResponse.redirect(loginUrl);
+    }
+    loginUrl.pathname = "/login";
+    loginUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+
+  if (!session) {
     const loginUrl = request.nextUrl.clone();
     if (pathname === "/admin" || pathname.startsWith("/admin/")) {
       loginUrl.pathname = "/admin/login";

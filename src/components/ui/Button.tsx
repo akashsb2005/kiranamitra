@@ -13,7 +13,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         type={type}
         className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-2xl font-bold tracking-[-0.01em] transition-[transform,background-color,box-shadow,opacity] duration-120 active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 select-none cursor-pointer",
+          "inline-flex items-center justify-center gap-2 rounded-2xl font-bold tracking-[-0.01em] transition-transform duration-75 active:scale-[0.96] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 select-none cursor-pointer",
           {
             "bg-gradient-to-b from-teal-600 to-teal-700 text-white hover:from-teal-500 hover:to-teal-700 shadow-[0_6px_16px_-6px_rgba(15,118,110,0.65),inset_0_1px_0_rgba(255,255,255,0.22)]":
               variant === "primary",

@@ -128,6 +128,16 @@ export function AppShell({
       className="relative min-h-screen flex flex-col md:flex-row overflow-x-clip"
       style={bgStyle}
     >
+      {/* Instant 0ms top progress indicator when switching screens */}
+      {pendingHref && (
+        <div
+          aria-hidden
+          className="fixed top-0 inset-x-0 z-50 h-1 bg-teal-100 overflow-hidden no-print"
+        >
+          <div className="h-full w-2/3 bg-gradient-to-r from-teal-500 via-emerald-400 to-teal-600 animate-pulse" />
+        </div>
+      )}
+
       {/* Desktop Sidebar */}
       <aside className="relative z-10 hidden md:flex md:w-[248px] md:flex-col md:border-r glass-bar md:sticky md:top-0 md:h-screen shadow-[2px_0_24px_-16px_rgba(15,23,42,0.16)] no-print shrink-0">
         <div className="flex items-center gap-3 px-4 py-5 border-b border-slate-100">
@@ -166,7 +176,7 @@ export function AppShell({
                   if (pathname !== item.href) setPendingHref(item.href);
                 }}
                 className={cn(
-                  "group relative flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-100 active:scale-[0.98]",
+                  "group relative flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-colors duration-75 active:scale-[0.98]",
                   active
                     ? "bg-gradient-to-r from-teal-700 to-teal-600 text-white shadow-[0_6px_16px_-6px_rgba(15,118,110,0.65)]"
                     : "text-slate-600 hover:bg-slate-100/80 hover:text-slate-900"
@@ -316,7 +326,7 @@ export function AppShell({
                   if (pathname !== item.href) setPendingHref(item.href);
                 }}
                 className={cn(
-                  "flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10px] font-bold transition-all duration-100 active:scale-95 min-h-[52px]",
+                  "flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10px] font-bold transition-colors duration-75 active:scale-95 min-h-[52px]",
                   active ? "text-teal-800" : "text-slate-500"
                 )}
               >
