@@ -1,13 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f8fafc;
+  --bg: #f4f7f8;
   --surface: #ffffff;
   --text: #0f172a;
-  --muted: #475569;
+  --muted: #64748b;
   --brand: #0f766e;
   --brand-dark: #115e59;
-  --accent: #d97706;
+  --brand-glow: rgba(15, 118, 110, 0.22);
+  --accent: #f59e0b;
   --danger: #dc2626;
   --border: #e2e8f0;
 }
@@ -23,11 +24,22 @@ body {
   overflow-x: hidden;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Noto Sans Kannada", "Tunga", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Safe area padding for Android gesture bars / notches */
+/* Safe area padding for Android gesture bars / iPhone home indicators */
 .pb-safe {
-  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+/* Crisp tabular digits for currency & counters */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Comfortable touch targets for budget Android screens */
@@ -39,38 +51,53 @@ textarea {
   touch-action: manipulation;
 }
 
-/* Fast, GPU-friendly 3D elevated surfaces (no heavy blur repaints on tap/scroll) */
+/* Crisp, GPU-friendly elevated surfaces (zero heavy blur repaints on tap/scroll) */
 .scene-3d {
-  perspective: 1000px;
+  perspective: 1100px;
 }
 
 .card-3d {
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(226, 232, 240, 0.85);
   box-shadow:
-    0 8px 20px -10px rgba(15, 23, 42, 0.14),
-    0 2px 5px -1px rgba(15, 23, 42, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  transition: transform 110ms ease-out, box-shadow 110ms ease-out;
+    0 10px 28px -14px rgba(15, 23, 42, 0.14),
+    0 2px 6px -2px rgba(15, 23, 42, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 140ms ease;
 }
 
 @media (hover: hover) {
   .card-3d:hover {
     transform: translateY(-2px);
+    border-color: rgba(15, 118, 110, 0.22);
     box-shadow:
-      0 14px 26px -12px rgba(15, 23, 42, 0.2),
-      0 4px 8px -2px rgba(15, 23, 42, 0.08),
+      0 18px 34px -16px rgba(15, 23, 42, 0.2),
+      0 4px 10px -2px rgba(15, 23, 42, 0.07),
       inset 0 1px 0 rgba(255, 255, 255, 1);
   }
 }
 
+.card-hero {
+  background:
+    radial-gradient(120% 100% at 92% 8%, rgba(45, 212, 191, 0.28) 0%, transparent 52%),
+    radial-gradient(80% 90% at 8% 95%, rgba(245, 158, 11, 0.18) 0%, transparent 55%),
+    linear-gradient(135deg, #042f2e 0%, #0f4c49 48%, #115e59 100%);
+  border: 1px solid rgba(94, 234, 212, 0.18);
+  box-shadow:
+    0 18px 38px -18px rgba(4, 47, 46, 0.65),
+    0 4px 12px -4px rgba(15, 23, 42, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
 .card-3d-dark {
-  background: rgba(15, 23, 42, 0.84);
+  background: rgba(15, 23, 42, 0.88);
   border: 1px solid rgba(148, 163, 184, 0.2);
   box-shadow:
-    0 12px 26px -10px rgba(0, 0, 0, 0.45),
+    0 14px 28px -12px rgba(0, 0, 0, 0.48),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  transition: transform 110ms ease-out, border-color 110ms ease-out;
+  transition: transform 120ms ease-out, border-color 120ms ease-out;
 }
 
 @media (hover: hover) {
@@ -81,13 +108,38 @@ textarea {
 }
 
 .glass-bar {
-  background: rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(226, 232, 240, 0.85);
 }
 
-/* Keep decorative glow orbs lightweight & static so Android UI stays 60fps */
+.nav-dock {
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  box-shadow:
+    0 -8px 28px -14px rgba(15, 23, 42, 0.18),
+    0 10px 26px -10px rgba(15, 23, 42, 0.18);
+}
+
+/* Keep ambient accents lightweight so Android UI stays locked at 60fps */
 .ambient-orb {
   pointer-events: none;
-  opacity: 0.45;
+  opacity: 0.28;
+}
+
+/* Crisp custom scrollbars for desktop panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.28);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.45);
 }
 
 @media print {

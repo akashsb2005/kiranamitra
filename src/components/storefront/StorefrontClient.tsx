@@ -219,34 +219,46 @@ export function StorefrontClient({
 
   const theme = getShopTheme(shop.theme_preset);
   const bgStyle = getThemeBackgroundStyle(shop.theme_preset, shop.theme_bg_url);
+  const itemCount = cartItems.length;
 
   return (
-    <div className="relative min-h-screen pb-24 overflow-x-clip" style={bgStyle}>
-      <div
-        aria-hidden
-        className="ambient-orb fixed -top-24 -left-24 h-72 w-72 rounded-full blur-3xl opacity-70"
-        style={{ background: theme.orbA }}
-      />
-      <div
-        aria-hidden
-        className="ambient-orb fixed bottom-10 -right-24 h-72 w-72 rounded-full blur-3xl opacity-70"
-        style={{ background: theme.orbB, animationDelay: "-5s" }}
-      />
-      <header className="sticky top-0 z-20 border-b border-white/60 glass-bar px-4 py-3 shadow-xs">
-        <div className="mx-auto flex max-w-2xl items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-700 text-white shrink-0">
-            <Store className="h-5 w-5" />
+    <div className="relative min-h-screen pb-28 overflow-x-clip" style={bgStyle}>
+      <header className="sticky top-0 z-20 border-b glass-bar px-4 py-3 shadow-[0_4px_20px_-14px_rgba(15,23,42,0.12)] pt-safe">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="flex h-10 w-10 items-center justify-center rounded-2xl text-white shrink-0 shadow-sm"
+              style={{
+                background: `linear-gradient(135deg, ${theme.accentHex} 0%, #0f766e 100%)`,
+              }}
+            >
+              <Store className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="truncate text-[15px] font-extrabold tracking-tight text-slate-900">
+                {shop.name}
+              </h1>
+              {shop.address && (
+                <p className="truncate text-[11px] font-medium text-slate-500">
+                  {shop.address}
+                </p>
+              )}
+            </div>
           </div>
-          <div className="min-w-0">
-            <h1 className="truncate text-sm font-extrabold text-slate-900">{shop.name}</h1>
-            {shop.address && (
-              <p className="truncate text-[11px] text-slate-500">{shop.address}</p>
-            )}
-          </div>
+
+          {itemCount > 0 && (
+            <a
+              href="#checkout"
+              className="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-3 py-1.5 text-xs font-extrabold text-white shadow-sm shrink-0 active:scale-95 transition tabular-nums"
+            >
+              <ShoppingBag className="h-3.5 w-3.5" />
+              <span>{itemCount}</span>
+            </a>
+          )}
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-2xl p-4 space-y-4 scene-3d">
+      <main className="relative z-10 mx-auto max-w-2xl p-3.5 sm:p-4 space-y-4 scene-3d">
         {recentOrder && (
           <OrderTrackButton
             href={`/s/${shop.slug}/order/${recentOrder.order_id}`}
@@ -258,66 +270,78 @@ export function StorefrontClient({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search groceries..."
-          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm min-h-[44px]"
+          className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-medium shadow-xs placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-teal-600/15 focus:border-teal-600 min-h-[48px]"
         />
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {filtered.map((p) => {
             const qty = cart[p.id] ?? 0;
             return (
               <div
                 key={p.id}
-                className="card-3d flex flex-col rounded-2xl p-3"
+                className="card-3d flex flex-col rounded-3xl p-3 overflow-hidden"
               >
-                {p.image_url && (
+                {p.image_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={p.image_url}
                     alt={p.name}
-                    className="mb-2 h-24 w-full rounded-xl object-cover"
+                    className="mb-2.5 h-28 w-full rounded-2xl object-cover bg-slate-100"
                   />
+                ) : (
+                  <div className="mb-2.5 flex h-24 w-full items-center justify-center rounded-2xl bg-gradient-to-br from-teal-50 to-emerald-50 text-teal-700/70 font-extrabold text-xl">
+                    {p.name.slice(0, 2).toUpperCase()}
+                  </div>
                 )}
-                <p className="text-xs font-bold text-slate-900 line-clamp-2">{p.name}</p>
+                <p className="text-xs sm:text-[13px] font-bold text-slate-900 line-clamp-2 leading-snug">
+                  {p.name}
+                </p>
                 {p.name_local && (
-                  <p className="text-[11px] text-slate-500 truncate">{p.name_local}</p>
+                  <p className="text-[11px] text-slate-500 truncate mt-0.5">
+                    {p.name_local}
+                  </p>
                 )}
-                <div className="mt-1 flex items-baseline gap-1.5">
+                <div className="mt-1.5 flex items-baseline gap-1 tabular-nums">
                   <span className="text-sm font-extrabold text-teal-800">
                     {formatINR(Number(p.sell_price))}
                   </span>
-                  <span className="text-[10px] text-slate-500">/ {p.unit}</span>
+                  <span className="text-[10px] font-semibold text-slate-400">
+                    / {p.unit}
+                  </span>
                 </div>
 
-                <div className="mt-auto pt-2.5">
+                <div className="mt-auto pt-3">
                   {!p.in_stock ? (
-                    <span className="block rounded-lg bg-slate-100 py-1.5 text-center text-[11px] font-semibold text-slate-400">
+                    <span className="block rounded-xl bg-slate-100 py-2 text-center text-[11px] font-bold text-slate-400">
                       Out of stock
                     </span>
                   ) : qty === 0 ? (
                     <Button
                       size="sm"
                       variant="outline"
-                      className="w-full"
+                      className="w-full border-teal-200 text-teal-800 hover:bg-teal-50 font-extrabold"
                       onClick={() => updateQty(p, 1)}
                     >
-                      <Plus className="h-3.5 w-3.5" /> Add
+                      <Plus className="h-3.5 w-3.5" /> ADD
                     </Button>
                   ) : (
-                    <div className="flex items-center justify-between rounded-xl border border-teal-700 bg-teal-50 px-1 py-0.5">
+                    <div className="flex items-center justify-between rounded-xl bg-gradient-to-r from-teal-700 to-teal-600 text-white px-1 py-0.5 shadow-sm">
                       <button
                         type="button"
                         onClick={() => updateQty(p, -1)}
-                        className="p-1.5 text-teal-800"
+                        className="p-1.5 active:scale-90 transition cursor-pointer"
+                        aria-label="Decrease quantity"
                       >
                         <Minus className="h-3.5 w-3.5" />
                       </button>
-                      <span className="text-xs font-bold text-teal-900">
+                      <span className="text-xs font-extrabold tabular-nums">
                         {formatQty(qty, p.allow_loose_weight ? p.unit : undefined)}
                       </span>
                       <button
                         type="button"
                         onClick={() => updateQty(p, 1)}
-                        className="p-1.5 text-teal-800"
+                        className="p-1.5 active:scale-90 transition cursor-pointer"
+                        aria-label="Increase quantity"
                       >
                         <Plus className="h-3.5 w-3.5" />
                       </button>
@@ -332,21 +356,24 @@ export function StorefrontClient({
         {/* Checkout form */}
         {cartItems.length > 0 && (
           <form
+            id="checkout"
             onSubmit={handlePlaceOrder}
-            className="rounded-2xl border-2 border-teal-700 bg-white p-4 space-y-3 shadow-sm"
+            className="card-3d rounded-3xl border-2 border-teal-600/50 p-5 space-y-4 scroll-mt-20"
           >
-            <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-              <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <ShoppingBag className="h-4 w-4 text-teal-700" />
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                  <ShoppingBag className="h-4 w-4" />
+                </span>
                 <span>Your Order ({cartItems.length})</span>
               </div>
-              <span className="text-base font-extrabold text-teal-800">
+              <span className="text-lg font-extrabold text-teal-800 tabular-nums">
                 {formatINR(totalAmount)}
               </span>
             </div>
 
             {error && (
-              <p className="rounded-xl bg-red-50 border border-red-200 p-2.5 text-xs text-red-700">
+              <p className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs font-semibold text-red-700">
                 {error}
               </p>
             )}
@@ -370,14 +397,14 @@ export function StorefrontClient({
             </div>
 
             {shop.allow_delivery && (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1">
                 <button
                   type="button"
                   onClick={() => setFulfillment("pickup")}
-                  className={`rounded-xl py-2 text-xs font-bold border ${
+                  className={`rounded-xl py-2.5 text-xs font-extrabold transition cursor-pointer ${
                     fulfillment === "pickup"
-                      ? "bg-teal-700 text-white border-teal-700"
-                      : "border-slate-200 text-slate-700"
+                      ? "bg-white text-teal-800 shadow-sm"
+                      : "text-slate-500"
                   }`}
                 >
                   Store Pickup
@@ -385,10 +412,10 @@ export function StorefrontClient({
                 <button
                   type="button"
                   onClick={() => setFulfillment("delivery")}
-                  className={`rounded-xl py-2 text-xs font-bold border ${
+                  className={`rounded-xl py-2.5 text-xs font-extrabold transition cursor-pointer ${
                     fulfillment === "delivery"
-                      ? "bg-teal-700 text-white border-teal-700"
-                      : "border-slate-200 text-slate-700"
+                      ? "bg-white text-teal-800 shadow-sm"
+                      : "text-slate-500"
                   }`}
                 >
                   Home Delivery
@@ -405,14 +432,14 @@ export function StorefrontClient({
               />
             )}
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1">
               <button
                 type="button"
                 onClick={() => setPaymentMethod("upi")}
-                className={`rounded-xl py-2.5 text-xs font-bold border ${
+                className={`rounded-xl py-2.5 text-xs font-extrabold transition cursor-pointer ${
                   paymentMethod === "upi"
-                    ? "bg-teal-700 text-white border-teal-700"
-                    : "border-slate-200 text-slate-700"
+                    ? "bg-white text-teal-800 shadow-sm"
+                    : "text-slate-500"
                 }`}
               >
                 UPI (Pay after order)
@@ -420,10 +447,10 @@ export function StorefrontClient({
               <button
                 type="button"
                 onClick={() => setPaymentMethod("cash")}
-                className={`rounded-xl py-2.5 text-xs font-bold border ${
+                className={`rounded-xl py-2.5 text-xs font-extrabold transition cursor-pointer ${
                   paymentMethod === "cash"
-                    ? "bg-teal-700 text-white border-teal-700"
-                    : "border-slate-200 text-slate-700"
+                    ? "bg-white text-teal-800 shadow-sm"
+                    : "text-slate-500"
                 }`}
               >
                 Cash
@@ -443,6 +470,26 @@ export function StorefrontClient({
           </form>
         )}
       </main>
+
+      {/* Floating View Cart Pill */}
+      {itemCount > 0 && (
+        <div className="fixed bottom-0 inset-x-0 z-20 p-3 pb-safe pointer-events-none">
+          <a
+            href="#checkout"
+            className="pointer-events-auto mx-auto flex max-w-2xl items-center justify-between rounded-2xl bg-gradient-to-r from-teal-800 to-teal-600 px-5 py-3.5 text-white shadow-[0_14px_30px_-10px_rgba(4,47,46,0.65)] active:scale-[0.98] transition"
+          >
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/20">
+                <ShoppingBag className="h-4 w-4" />
+              </span>
+              <span className="text-xs sm:text-sm font-extrabold tabular-nums">
+                {itemCount} {itemCount === 1 ? "item" : "items"} · {formatINR(totalAmount)}
+              </span>
+            </div>
+            <span className="text-xs sm:text-sm font-extrabold">Checkout →</span>
+          </a>
+        </div>
+      )}
     </div>
   );
 }

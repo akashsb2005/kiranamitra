@@ -15,7 +15,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className="mb-1 block text-xs font-semibold text-slate-700"
+            className="mb-1.5 block text-xs font-bold tracking-wide text-slate-700"
           >
             {label}
           </label>
@@ -24,18 +24,17 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           ref={ref}
           id={inputId}
           className={cn(
-            "w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-700 min-h-[44px]",
-            error ? "border-red-500" : "border-slate-300",
+            "w-full rounded-2xl border bg-slate-50/70 px-4 py-2.5 text-sm font-medium text-slate-900 placeholder:text-slate-400 transition-[background-color,border-color,box-shadow] duration-120 focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/15 focus:border-teal-600 min-h-[46px]",
+            error ? "border-red-400 focus:border-red-500 focus:ring-red-500/15" : "border-slate-200 hover:border-slate-300",
             className
           )}
           {...props}
         />
-        {hint && !error && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
-        {error && <p className="mt-1 text-xs font-medium text-red-600">{error}</p>}
+        {hint && !error && <p className="mt-1.5 text-[11px] text-slate-500">{hint}</p>}
+        {error && <p className="mt-1.5 text-xs font-semibold text-red-600">{error}</p>}
       </div>
     );
   }
 );
 
 Input.displayName = "Input";
-

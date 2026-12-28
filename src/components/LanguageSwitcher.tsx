@@ -22,13 +22,12 @@ export function LanguageSwitcher({ className }: { className?: string }) {
       onClick={toggle}
       aria-label="Switch language"
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition min-h-[38px]",
+        "inline-flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-xs hover:border-teal-300 hover:bg-teal-50/40 active:scale-95 transition min-h-[38px] cursor-pointer",
         className
       )}
     >
-      <Languages className="h-4 w-4 text-teal-700 shrink-0" />
+      <Languages className="h-3.5 w-3.5 text-teal-700 shrink-0" />
       <span>{current.nativeLabel}</span>
     </button>
   );
 }
-
