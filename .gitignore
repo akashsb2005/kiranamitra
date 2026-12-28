@@ -46,3 +46,8 @@ tsconfig.tsbuildinfo
 *.keystore
 *.b64
 
+# isolated admin app build outputs
+/mobile-admin/node_modules
+/mobile-admin/android
+/mobile-admin/ios
+

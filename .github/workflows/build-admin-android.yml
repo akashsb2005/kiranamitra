@@ -1,0 +1,94 @@
+name: Build Private Admin Android App
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "mobile-admin/**"
+      - ".github/workflows/build-admin-android.yml"
+
+jobs:
+  build-admin-android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile-admin
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install Capacitor dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Generate isolated Android project (in.kiranamitra.admin)
+        run: npx cap add android
+
+      - name: Harden AndroidManifest & release signing config
+        run: node configure-android.mjs
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Grant Gradle execute permission
+        run: chmod +x android/gradlew
+
+      - name: Check if release signing secrets are configured
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+            printf '%s' "$KEYSTORE_B64" | sed '/-----/d' | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/km-admin-release.jks"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Signing secrets not set — building debug APK fallback."
+          fi
+
+      - name: Build Signed Release Admin APK
+        if: steps.signing.outputs.enabled == 'true'
+        env:
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/km-admin-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: cd android && ./gradlew assembleRelease
+
+      - name: Upload Signed Admin Release APK
+        if: steps.signing.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: KiranaMitra-Admin-Release-APK
+          path: mobile-admin/android/app/build/outputs/apk/release/app-release.apk
+          retention-days: 30
+
+      - name: Build Debug Admin APK (fallback)
+        if: steps.signing.outputs.enabled == 'false'
+        run: cd android && ./gradlew assembleDebug
+
+      - name: Upload Debug Admin APK
+        if: steps.signing.outputs.enabled == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: KiranaMitra-Admin-APK
+          path: mobile-admin/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+
+      - name: Remove temporary keystore file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/km-admin-release.jks"

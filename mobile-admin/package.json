@@ -1,0 +1,21 @@
+{
+  "name": "kiranamitra-admin-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolated private Android wrapper for KiranaMitra Platform Admin (/admin)",
+  "scripts": {
+    "configure": "node configure-android.mjs",
+    "sync:android": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.2.0",
+    "@capacitor/app": "^7.0.1",
+    "@capacitor/core": "^7.2.0",
+    "@capacitor/splash-screen": "^7.0.1",
+    "@capacitor/status-bar": "^7.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.2.0",
+    "typescript": "^5.8.3"
+  }
+}
