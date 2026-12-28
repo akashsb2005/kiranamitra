@@ -297,9 +297,19 @@ export function AppShell({
         )}
 
         {!isWritable && (
-          <div className="flex items-center gap-2 bg-red-50 border-b border-red-200 px-4 py-2.5 text-xs font-bold text-red-800 no-print">
-            <AlertTriangle className="h-4 w-4 shrink-0" />
-            <span>{t("app.readOnlyBanner")}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-rose-50 border-b border-rose-200 px-4 py-2.5 text-xs font-bold text-rose-800 no-print">
+            <span className="inline-flex items-center gap-2 min-w-0">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600" />
+              <span>{t("app.readOnlyBanner")}</span>
+            </span>
+            {role === "owner" && (
+              <Link
+                href="/settings#plan"
+                className="shrink-0 rounded-full bg-rose-600 px-3.5 py-1.5 text-[11px] font-extrabold text-white shadow-xs hover:bg-rose-700 active:scale-95 transition-transform"
+              >
+                Renew via UPI →
+              </Link>
+            )}
           </div>
         )}
 

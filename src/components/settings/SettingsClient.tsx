@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { StaffSection } from "@/components/settings/StaffSection";
 import { ThemePickerSection } from "@/components/settings/ThemePickerSection";
+import { PlatformUpiRenewCard } from "@/components/settings/PlatformUpiRenewCard";
 import type { Locale, Shop, ShopRole } from "@/types/database";
 
 interface SettingsClientProps {
@@ -17,6 +18,12 @@ interface SettingsClientProps {
   role: ShopRole;
   isWritable: boolean;
   trialDaysLeft: number;
+  trialMinutesLeft?: number;
+  platformUpiId?: string;
+  platformUpiName?: string;
+  platformWhatsapp?: string;
+  subscriptionPriceInr?: number;
+  razorpayEnabled?: boolean;
 }
 
 export function SettingsClient({
@@ -24,6 +31,12 @@ export function SettingsClient({
   role,
   isWritable,
   trialDaysLeft,
+  trialMinutesLeft,
+  platformUpiId = "",
+  platformUpiName = "KiranaMitra",
+  platformWhatsapp = "",
+  subscriptionPriceInr = 299,
+  razorpayEnabled = false,
 }: SettingsClientProps) {
   const { locale, setLocale, t } = useI18n();
   const isOwner = role === "owner";
@@ -149,27 +162,56 @@ export function SettingsClient({
         </div>
       </section>
 
-      {/* Subscription & Razorpay */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
-        <div className="flex items-center justify-between flex-wrap gap-2">
+      {/* Subscription & Renewal (Direct Platform UPI + Razorpay) */}
+      <section
+        id="plan"
+        className="card-3d rounded-3xl p-4 sm:p-5 space-y-4 scroll-mt-20"
+      >
+        <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">{t("settings.plan")}</h3>
+            <h3 className="text-sm font-extrabold text-slate-900">{t("settings.plan")}</h3>
             <p className="text-sm text-slate-700 mt-0.5">
-              Status: <strong className="uppercase">{shop.subscription_status}</strong>
-              {shop.subscription_status === "trialing" && ` · ${trialDaysLeft} days left`}
+              Status:{" "}
+              <strong
+                className={`uppercase ${
+                  isWritable ? "text-emerald-700" : "text-rose-700"
+                }`}
+              >
+                {!isWritable ? "EXPIRED (READ-ONLY)" : shop.subscription_status}
+              </strong>
+              {shop.subscription_status === "trialing" &&
+                isWritable &&
+                (trialMinutesLeft !== undefined && trialMinutesLeft < 1440
+                  ? ` · ${trialMinutesLeft} min left`
+                  : ` · ${trialDaysLeft} days left`)}
             </p>
-            <p className="text-xs text-slate-500">
-              ₹299/month per shop · Secured via Razorpay Subscriptions & webhook verification.
-              {!isWritable && " (Read-only mode active)"}
+            <p className="text-xs text-slate-500 mt-0.5">
+              ₹{subscriptionPriceInr}/month per shop
+              {!isWritable && " · Renew below to unlock billing & editing again."}
             </p>
           </div>
-          {isOwner && shop.subscription_status !== "active" && (
+          {isOwner && shop.subscription_status !== "active" && razorpayEnabled && (
             <Button onClick={handleSubscribe} disabled={subscribing}>
               <CreditCard className="h-4 w-4" />
-              <span>{subscribing ? "Opening..." : "Subscribe ₹299/mo"}</span>
+              <span>
+                {subscribing ? "Opening..." : `Pay with Razorpay ₹${subscriptionPriceInr}/mo`}
+              </span>
             </Button>
           )}
         </div>
+
+        {isOwner && platformUpiId.trim() !== "" && (shop.subscription_status !== "active" || !isWritable) && (
+          <PlatformUpiRenewCard
+            upiId={platformUpiId.trim()}
+            payeeName={platformUpiName}
+            amountInr={subscriptionPriceInr}
+            whatsappPhone={platformWhatsapp}
+            shopName={shop.name}
+            shopSlug={shop.slug}
+            ownerPhone={shop.phone}
+            isExpired={!isWritable}
+          />
+        )}
       </section>
 
       {/* Shop & UPI details */}
