@@ -5,9 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
-  CheckCircle2,
   Languages,
-  Mail,
   ShieldCheck,
   Store,
   WifiOff,
@@ -32,14 +30,12 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [info, setInfo] = useState<string | null>(null);
 
   const configured = isEnvConfigured();
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setInfo(null);
 
     if (!configured) {
       setError(t("auth.configMissing"));
@@ -55,24 +51,31 @@ function LoginForm() {
         await supabase.auth.signOut({ scope: "local" });
         document.cookie = "kirana_active_shop_id=; path=/; max-age=0; SameSite=Lax";
 
-        const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            data: {
-              full_name: fullName.trim(),
-              preferred_locale: locale,
-            },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
-          },
+        // Direct instant registration (no email verification link required)
+        const res = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name: fullName.trim(),
+            email: email.trim(),
+            password,
+            preferred_locale: locale,
+          }),
         });
-        if (signUpError) throw signUpError;
-
-        if (signUpData.session) {
-          window.location.assign("/onboarding");
-          return;
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(payload.error || "Could not create account");
         }
-        setInfo(t("auth.magicLinkSent"));
+
+        const { error: signInError } = await supabase.auth.signInWithPassword({
+          email: email.trim().toLowerCase(),
+          password,
+        });
+        if (signInError) throw signInError;
+
+        // Hard navigation flushes any cached routes from a previous account on this device
+        window.location.assign("/onboarding");
+        return;
       } else {
         document.cookie = "kirana_active_shop_id=; path=/; max-age=0; SameSite=Lax";
 
@@ -115,37 +118,6 @@ function LoginForm() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleMagicLink() {
-    setError(null);
-    setInfo(null);
-    if (!configured) {
-      setError(t("auth.configMissing"));
-      return;
-    }
-    if (!email.trim()) {
-      setError("Enter your email address first.");
-      return;
-    }
-    setLoading(true);
-    try {
-      const supabase = createClient();
-      const { error: otpError } = await supabase.auth.signInWithOtp({
-        email: email.trim(),
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-            safeNext
-          )}`,
-        },
-      });
-      if (otpError) throw otpError;
-      setInfo(t("auth.magicLinkSent"));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to send login link");
     } finally {
       setLoading(false);
     }
@@ -195,7 +167,6 @@ function LoginForm() {
                 onClick={() => {
                   setMode("signin");
                   setError(null);
-                  setInfo(null);
                 }}
                 className={cn(
                   "rounded-xl py-2.5 text-xs font-extrabold transition-all cursor-pointer",
@@ -211,7 +182,6 @@ function LoginForm() {
                 onClick={() => {
                   setMode("signup");
                   setError(null);
-                  setInfo(null);
                 }}
                 className={cn(
                   "rounded-xl py-2.5 text-xs font-extrabold transition-all cursor-pointer",
@@ -243,13 +213,6 @@ function LoginForm() {
               <div className="mt-4 flex gap-2 rounded-2xl bg-red-50 border border-red-200 p-3 text-xs font-semibold text-red-700">
                 <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
-              </div>
-            )}
-
-            {info && (
-              <div className="mt-4 flex gap-2 rounded-2xl bg-teal-50 border border-teal-200 p-3 text-xs font-semibold text-teal-800">
-                <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-                <span>{info}</span>
               </div>
             )}
 
@@ -297,18 +260,6 @@ function LoginForm() {
                   : t("auth.signIn")}
               </Button>
             </form>
-
-            {mode === "signin" && (
-              <button
-                type="button"
-                onClick={handleMagicLink}
-                disabled={loading}
-                className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-2xl py-2.5 text-xs font-bold text-teal-700 hover:bg-teal-50 transition cursor-pointer"
-              >
-                <Mail className="h-3.5 w-3.5" />
-                <span>{t("auth.magicLink")}</span>
-              </button>
-            )}
           </div>
 
           <div className="mt-4 flex items-center justify-center gap-4 text-[11px] font-semibold text-slate-500">
