@@ -47,8 +47,19 @@ jobs:
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            CLEANED="$(printf '%s' "$KEYSTORE_B64" | sed '/-----/d' | tr -cd 'A-Za-z0-9+/=')"
+            echo "Cleaned base64 length: ${#CLEANED} chars (expected ~2900-3100 for a 2048-bit JKS)"
+            if ! printf '%s' "$CLEANED" | base64 --decode > "$RUNNER_TEMP/kiranamitra-release.jks" 2>/dev/null; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 could not be decoded. Please re-encode your .jks file cleanly and update the secret (expected ~2972 base64 chars, no headers or extra text)."
+              exit 1
+            fi
+            JKS_SIZE="$(wc -c < "$RUNNER_TEMP/kiranamitra-release.jks")"
+            echo "Decoded keystore size: ${JKS_SIZE} bytes"
+            if [ "$JKS_SIZE" -lt 500 ]; then
+              echo "::error::Decoded keystore is only ${JKS_SIZE} bytes — ANDROID_KEYSTORE_BASE64 does not contain a full .jks file (likely clipped or wrong clipboard contents)."
+              exit 1
+            fi
             echo "enabled=true" >> "$GITHUB_OUTPUT"
-            printf '%s' "$KEYSTORE_B64" | sed '/-----/d' | tr -d '\r\n ' | base64 --decode > "$RUNNER_TEMP/kiranamitra-release.jks"
           else
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             echo "Release signing secrets not set — building debug APK fallback."
