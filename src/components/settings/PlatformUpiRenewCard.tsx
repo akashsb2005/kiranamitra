@@ -1,7 +1,16 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Check, Copy, ExternalLink, MessageCircle, ShieldAlert } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  MessageCircle,
+  ShieldAlert,
+} from "lucide-react";
+import { buildUpiPayUri } from "@/lib/payments/manual-upi";
 
 interface PlatformUpiRenewCardProps {
   upiId: string;
@@ -28,22 +37,58 @@ export function PlatformUpiRenewCard({
   const [copiedId, setCopiedId] = useState(false);
   const [copiedAmt, setCopiedAmt] = useState(false);
 
+  const cleanUpiId = upiId.trim().replace(/\s+/g, "");
+  const isValidUpiId = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/.test(cleanUpiId);
   const note = `KM-${shopSlug}`;
-  const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
-    payeeName
-  )}&am=${amountInr}&cu=INR&tn=${encodeURIComponent(note)}`;
+
+  // Personal-UPI-safe URI (NO `am=` or `tn=`, literal `@`, `%20` spaces):
+  // GPay / PhonePe block pre-filled `am=` on non-merchant personal UPI IDs with
+  // "Something went wrong. Please try again later". This works on BOTH personal & merchant IDs!
+  const basicUpiUri = useMemo(
+    () =>
+      buildUpiPayUri({
+        upiId: cleanUpiId,
+        payeeName,
+      }),
+    [cleanUpiId, payeeName]
+  );
+
+  // Optional merchant URI (only for verified Business/Merchant UPI IDs)
+  const merchantUpiUri = useMemo(
+    () =>
+      buildUpiPayUri({
+        upiId: cleanUpiId,
+        payeeName,
+        amount: amountInr,
+        orderRef: note,
+        note: `KiranaMitra ${shopSlug}`,
+      }),
+    [cleanUpiId, payeeName, amountInr, note, shopSlug]
+  );
 
   useEffect(() => {
+    if (!isValidUpiId) {
+      setQrDataUrl(null);
+      return;
+    }
     let active = true;
     import("qrcode").then((QRCode) => {
-      QRCode.toDataURL(upiUri, { width: 240, margin: 2 }).then((url) => {
+      QRCode.toDataURL(basicUpiUri, {
+        width: 320,
+        margin: 4, // Proper 4-module white quiet zone for reliable camera/GPay scanning
+        errorCorrectionLevel: "M",
+        color: {
+          dark: "#000000",
+          light: "#FFFFFF",
+        },
+      }).then((url) => {
         if (active) setQrDataUrl(url);
       });
     });
     return () => {
       active = false;
     };
-  }, [upiUri]);
+  }, [basicUpiUri, isValidUpiId]);
 
   async function copyText(text: string, type: "id" | "amt") {
     try {
@@ -63,9 +108,23 @@ export function PlatformUpiRenewCard({
   const cleanWa = (whatsappPhone ?? "").replace(/\D/g, "");
   const waNumber = cleanWa.length === 10 ? `91${cleanWa}` : cleanWa;
   const waText = encodeURIComponent(
-    `Hi ${payeeName}, I have paid ₹${amountInr} via UPI for my shop subscription.\nShop: ${shopName} (${shopSlug})\nPhone: ${ownerPhone}\nRef Note: ${note}\nPlease verify and activate +30 days. Thanks!`
+    `Hi ${payeeName}, I have paid ₹${amountInr} via UPI for my shop subscription.\nShop: ${shopName} (${shopSlug})\nPhone: ${ownerPhone}\nRef: ${note}\nPlease verify and activate +30 days. Thanks!`
   );
   const waHref = waNumber ? `https://wa.me/${waNumber}?text=${waText}` : null;
+
+  if (!isValidUpiId) {
+    return (
+      <div className="rounded-3xl border border-amber-300 bg-amber-50 p-4 text-xs font-semibold text-amber-900 flex items-start gap-2.5">
+        <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+        <span>
+          Platform UPI ID format looks invalid (<code>{cleanUpiId || "empty"}</code>).
+          Please set a valid UPI ID (example: <code>name@okaxis</code> or{" "}
+          <code>98xxxxxxxx@ybl</code>) in Vercel Environment Variables (
+          <code>PLATFORM_UPI_ID</code>).
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div
@@ -75,18 +134,26 @@ export function PlatformUpiRenewCard({
           : "border-teal-200 bg-gradient-to-br from-teal-50/70 via-white to-emerald-50/50"
       }`}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-start gap-4">
         {qrDataUrl && (
-          <div className="mx-auto sm:mx-0 shrink-0 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm text-center">
+          <div className="mx-auto sm:mx-0 shrink-0 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={qrDataUrl}
-              alt={`UPI QR to pay ₹${amountInr}`}
-              className="h-36 w-36 rounded-lg"
+              alt={`UPI QR for ${cleanUpiId}`}
+              className="h-44 w-44 rounded-lg bg-white"
             />
-            <p className="mt-1 text-[10px] font-bold text-slate-500">
-              Scan from any UPI app
+            <p className="mt-1 text-[11px] font-bold text-slate-700">
+              Scan &amp; enter <span className="text-teal-700">₹{amountInr}</span>
             </p>
+            <a
+              href={qrDataUrl}
+              download={`kiranamitra-upi-qr.png`}
+              className="mt-1.5 inline-flex items-center justify-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-200"
+            >
+              <Download className="h-3 w-3" />
+              Save QR for gallery scan
+            </a>
           </div>
         )}
 
@@ -104,15 +171,17 @@ export function PlatformUpiRenewCard({
             <h4 className="mt-1.5 text-base font-extrabold text-slate-900">
               Pay ₹{amountInr} / month via UPI
             </h4>
-            <p className="text-xs text-slate-600 mt-0.5">
-              Pay to <strong>{payeeName}</strong> using GPay, PhonePe, Paytm, or BHIM.
-              Include note <code className="font-mono font-bold text-slate-800">{note}</code>.
+            <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+              Open your UPI app (GPay, PhonePe, Paytm, BHIM), pay{" "}
+              <strong className="text-slate-900">₹{amountInr}</strong> to{" "}
+              <strong>{payeeName}</strong>, and add note{" "}
+              <code className="font-mono font-bold text-slate-800">{note}</code>.
             </p>
           </div>
 
-          {/* Primary UPI App Button */}
+          {/* Primary UPI App Button (personal + merchant compatible) */}
           <a
-            href={upiUri}
+            href={basicUpiUri}
             className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-teal-600 to-teal-700 px-5 py-3 text-sm font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(15,118,110,0.7)] active:scale-[0.97] transition-transform min-h-[48px]"
           >
             <ExternalLink className="h-4 w-4" />
@@ -123,7 +192,7 @@ export function PlatformUpiRenewCard({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => copyText(upiId, "id")}
+              onClick={() => copyText(cleanUpiId, "id")}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 active:scale-95 transition-transform cursor-pointer"
             >
               {copiedId ? (
@@ -131,7 +200,7 @@ export function PlatformUpiRenewCard({
               ) : (
                 <Copy className="h-3.5 w-3.5 text-teal-700" />
               )}
-              <span className="font-mono">{upiId}</span>
+              <span className="font-mono">{copiedId ? "Copied!" : cleanUpiId}</span>
             </button>
             <button
               type="button"
@@ -146,6 +215,15 @@ export function PlatformUpiRenewCard({
               <span>{copiedAmt ? "Copied!" : `Copy ₹${amountInr}`}</span>
             </button>
           </div>
+
+          <p className="text-[11px] text-slate-500">
+            Using a Business/Merchant UPI app?{" "}
+            <a href={merchantUpiUri} className="font-bold text-teal-700 underline">
+              Try pre-filled ₹{amountInr} link
+            </a>
+            . If a UPI app says &ldquo;something went wrong&rdquo;, simply copy the UPI ID
+            above and pay inside GPay/PhonePe directly.
+          </p>
         </div>
       </div>
 

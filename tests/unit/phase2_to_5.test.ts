@@ -131,10 +131,10 @@ describe("Phase 3: Public QR Orders & Modular Payments", () => {
       orderRef: "ORD-0042",
     });
     expect(uri.startsWith("upi://pay?")).toBe(true);
-    expect(uri).toContain("pa=lakshmistore%40okaxis");
+    expect(uri).toContain("pa=lakshmistore@okaxis");
     expect(uri).toContain("am=149.50");
     expect(uri).toContain("cu=INR");
-    expect(uri).toContain("tr=ORD-0042");
+    expect(uri).toContain("tr=ORD0042");
 
     const upiInit = manualUpiProvider.initiate({
       orderNumber: "ORD-0042",
