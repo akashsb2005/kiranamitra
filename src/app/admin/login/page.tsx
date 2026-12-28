@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowLeft, ShieldCheck } from "lucide-react";
@@ -14,6 +14,34 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isEnvConfigured()) return;
+    let active = true;
+    async function checkAdminSession() {
+      try {
+        const supabase = createClient();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!active || !session?.user) return;
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("is_platform_admin")
+          .eq("id", session.user.id)
+          .maybeSingle();
+        if (active && profile?.is_platform_admin) {
+          window.location.replace("/admin");
+        }
+      } catch {
+        // Stay on admin login
+      }
+    }
+    checkAdminSession();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

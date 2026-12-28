@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -32,6 +32,41 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null);
 
   const configured = isEnvConfigured();
+
+  // If the owner is already logged in on this device/APK, skip login & open their shop directly
+  useEffect(() => {
+    if (!configured || params.get("mode") === "signup") return;
+    let active = true;
+    async function checkExistingSession() {
+      try {
+        const supabase = createClient();
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+        if (!active || !session?.user) return;
+        const { data: membership } = await supabase
+          .from("shop_members")
+          .select("shop_id")
+          .eq("user_id", session.user.id)
+          .eq("is_active", true)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (active && membership?.shop_id) {
+          document.cookie = `kirana_active_shop_id=${membership.shop_id}; path=/; max-age=31536000; SameSite=Lax`;
+          window.location.replace(
+            safeNext === "/onboarding" ? "/dashboard" : safeNext
+          );
+        }
+      } catch {
+        // Stay on login screen if check fails
+      }
+    }
+    checkExistingSession();
+    return () => {
+      active = false;
+    };
+  }, [configured, params, safeNext]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

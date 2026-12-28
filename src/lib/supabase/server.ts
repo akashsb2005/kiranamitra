@@ -27,7 +27,13 @@ export async function createServerSupabaseClient() {
       ) {
         try {
           cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options)
+            cookieStore.set(name, value, {
+              ...options,
+              path: "/",
+              sameSite: "lax",
+              // Persist auth cookies across app restarts (1 year), while keeping sign-out deletions (maxAge: 0)
+              ...(value ? { maxAge: Math.max(options?.maxAge ?? 0, 31536000) } : {}),
+            })
           );
         } catch {
           // Called from a Server Component — middleware handles session refresh.

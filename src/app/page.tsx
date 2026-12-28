@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import {
   ArrowRight,
   Barcode,
@@ -13,10 +15,46 @@ import {
   WifiOff,
 } from "lucide-react";
 import { getRequestLocale } from "@/lib/auth/context";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { isEnvConfigured } from "@/lib/utils";
 import { translate } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 
-export default async function LandingPage() {
+export default async function LandingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ home?: string }>;
+}) {
+  const params = await searchParams;
+
+  // Auto-resume logged-in shop owners straight to /dashboard when reopening the app/APK
+  // (0ms overhead for anonymous visitors because we check cookie existence first)
+  if (params.home !== "1" && isEnvConfigured()) {
+    const cookieStore = await cookies();
+    const hasAuthCookie = cookieStore
+      .getAll()
+      .some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+
+    if (hasAuthCookie) {
+      const supabase = await createServerSupabaseClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user) {
+        const { data: membership } = await supabase
+          .from("shop_members")
+          .select("shop_id")
+          .eq("user_id", user.id)
+          .eq("is_active", true)
+          .limit(1)
+          .maybeSingle();
+        if (membership?.shop_id) {
+          redirect("/dashboard");
+        }
+      }
+    }
+  }
+
   const locale = await getRequestLocale();
   const t = (key: string) => translate(locale, key);
 
