@@ -1,16 +1,23 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   Archive,
+  ArrowLeft,
+  CheckCircle2,
   Edit2,
   ImagePlus,
   Package,
+  PackagePlus,
   Plus,
+  Receipt,
   ScanBarcode,
   Search,
   SlidersHorizontal,
+  Sparkles,
+  Tag,
   X,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -75,6 +82,9 @@ const EMPTY_FORM: ProductFormState = {
   show_in_catalog: true,
 };
 
+const SELECT_CLS =
+  "w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm font-medium text-slate-900 transition-[background-color,border-color,box-shadow] focus:bg-white focus:outline-none focus:ring-4 focus:ring-teal-600/15 focus:border-teal-600 hover:border-slate-300 min-h-[46px]";
+
 export function ProductsClient({
   shopId,
   isWritable,
@@ -95,9 +105,14 @@ export function ProductsClient({
   const [saving, setSaving] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [inlineSuccess, setInlineSuccess] = useState<string | null>(null);
+  const [lastSavedName, setLastSavedName] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const [scannerTarget, setScannerTarget] = useState<"search" | "form" | null>(null);
+  const addAnotherRef = useRef(false);
+  const formBodyRef = useRef<HTMLDivElement | null>(null);
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
 
   // Category quick add
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -147,6 +162,7 @@ export function ProductsClient({
   function openNew() {
     setForm(EMPTY_FORM);
     setFormError(null);
+    setInlineSuccess(null);
     setModalOpen(true);
   }
 
@@ -169,6 +185,7 @@ export function ProductsClient({
       show_in_catalog: p.show_in_catalog,
     });
     setFormError(null);
+    setInlineSuccess(null);
     setModalOpen(true);
   }
 
@@ -206,7 +223,10 @@ export function ProductsClient({
 
   async function handleSaveProduct(e: React.FormEvent) {
     e.preventDefault();
+    const keepOpenForNext = addAnotherRef.current && !form.id;
+    addAnotherRef.current = false;
     setFormError(null);
+    setInlineSuccess(null);
 
     const parsed = productSchema.safeParse({
       ...form,
@@ -218,6 +238,7 @@ export function ProductsClient({
 
     if (!parsed.success) {
       setFormError(parsed.error.issues[0]?.message || "Invalid product details");
+      formBodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
@@ -265,8 +286,23 @@ export function ProductsClient({
         );
       }
 
-      setModalOpen(false);
+      const savedName = parsed.data.name;
+      setLastSavedName(savedName);
       showToast(t("products.saved"));
+
+      if (keepOpenForNext) {
+        setForm({
+          ...EMPTY_FORM,
+          category_id: form.category_id,
+          unit: form.unit,
+          gst_rate: form.gst_rate,
+        });
+        setInlineSuccess(`"${savedName}" added! Enter your next item below.`);
+        formBodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+        setTimeout(() => nameInputRef.current?.focus(), 120);
+      } else {
+        setModalOpen(false);
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not save product";
       setFormError(
@@ -274,6 +310,7 @@ export function ProductsClient({
           ? "Another product already uses this barcode."
           : msg
       );
+      formBodyRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     } finally {
       setSaving(false);
     }
@@ -354,38 +391,104 @@ export function ProductsClient({
     }
   }
 
+  const profitPreview = useMemo(() => {
+    const sell = Number(form.sell_price) || 0;
+    if (sell <= 0) return null;
+    const buy = Number(form.buy_price) || 0;
+    const gst = Number(form.gst_rate) || 0;
+    const b = calcGstProfit(1, sell, buy, gst, true);
+    const margin = calcProfitMarginPercent(buy, b.taxableAmount);
+    return { ...b, margin };
+  }, [form.sell_price, form.buy_price, form.gst_rate]);
+
   return (
     <div className="space-y-4">
       {toast && (
-        <div className="fixed top-4 right-4 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-lg">
+        <div className="fixed top-4 right-4 z-[70] rounded-2xl bg-slate-900 px-4 py-2.5 text-xs font-bold text-white shadow-xl">
           {toast}
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl font-extrabold text-slate-900">{t("products.title")}</h2>
-        <Button onClick={openNew} disabled={!isWritable} size="md">
+      {/* Header */}
+      <div className="card-3d rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-extrabold tracking-tight text-slate-900">
+            {t("products.title")}
+          </h2>
+          <p className="text-xs font-medium text-slate-500 mt-0.5 tabular-nums">
+            {products.length} active items · Scan barcodes or add items with GST &amp; profit
+          </p>
+        </div>
+        <Button onClick={openNew} disabled={!isWritable} size="md" className="w-full sm:w-auto">
           <Plus className="h-4 w-4" />
           <span>{t("products.addProduct")}</span>
         </Button>
       </div>
 
+      {/* Dedicated Post-Save Navigation Bar */}
+      {lastSavedName && !modalOpen && (
+        <div className="rounded-3xl border border-emerald-200 bg-emerald-50/90 p-4 shadow-xs">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5 min-w-0">
+              <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold text-emerald-950 truncate">
+                  &ldquo;{lastSavedName}&rdquo; saved!
+                </p>
+                <p className="text-xs font-medium text-emerald-800/80 mt-0.5">
+                  Choose what you want to do next:
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setLastSavedName(null)}
+              aria-label="Dismiss"
+              className="rounded-xl p-1 text-emerald-700 hover:bg-emerald-100 cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button size="sm" onClick={openNew} disabled={!isWritable}>
+              <Plus className="h-3.5 w-3.5" />
+              Add Another Product
+            </Button>
+            <Link
+              href="/stock-in"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100/60 min-h-[36px]"
+            >
+              <PackagePlus className="h-3.5 w-3.5 text-teal-700" />
+              Go to Stock In →
+            </Link>
+            <Link
+              href="/billing"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3 py-1.5 text-xs font-bold text-emerald-900 hover:bg-emerald-100/60 min-h-[36px]"
+            >
+              <Receipt className="h-3.5 w-3.5 text-teal-700" />
+              Go to Billing →
+            </Link>
+          </div>
+        </div>
+      )}
+
       {/* Search + Camera Scan + Filter */}
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1 flex gap-2">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("products.searchPlaceholder")}
-              className="w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2.5 text-sm min-h-[44px] focus:outline-none focus:ring-2 focus:ring-teal-600/30"
+              className="w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-3.5 py-2.5 text-sm font-medium min-h-[46px] shadow-xs focus:outline-none focus:ring-4 focus:ring-teal-600/15 focus:border-teal-600"
             />
           </div>
           <Button
             variant="outline"
             onClick={() => setScannerTarget("search")}
             aria-label="Scan barcode"
+            className="min-h-[46px] px-3.5"
           >
             <ScanBarcode className="h-5 w-5 text-teal-700" />
           </Button>
@@ -395,10 +498,10 @@ export function ProductsClient({
           <button
             type="button"
             onClick={() => setFilter("all")}
-            className={`rounded-xl px-3.5 py-2 text-xs font-semibold min-h-[44px] border ${
+            className={`flex-1 sm:flex-none rounded-2xl px-4 py-2 text-xs font-bold min-h-[46px] border transition cursor-pointer ${
               filter === "all"
-                ? "bg-teal-700 text-white border-teal-700"
-                : "bg-white text-slate-700 border-slate-300"
+                ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
             }`}
           >
             {t("common.all")} ({products.length})
@@ -406,10 +509,10 @@ export function ProductsClient({
           <button
             type="button"
             onClick={() => setFilter("low")}
-            className={`rounded-xl px-3.5 py-2 text-xs font-semibold min-h-[44px] border inline-flex items-center gap-1 ${
+            className={`flex-1 sm:flex-none rounded-2xl px-4 py-2 text-xs font-bold min-h-[46px] border inline-flex items-center justify-center gap-1.5 transition cursor-pointer ${
               filter === "low"
-                ? "bg-amber-500 text-white border-amber-500"
-                : "bg-white text-slate-700 border-slate-300"
+                ? "bg-amber-500 text-white border-amber-500 shadow-sm"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
             }`}
           >
             <AlertTriangle className="h-3.5 w-3.5" />
@@ -423,10 +526,10 @@ export function ProductsClient({
           <button
             type="button"
             onClick={() => setCategoryFilter("all")}
-            className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
               categoryFilter === "all"
-                ? "bg-slate-900 text-white"
-                : "bg-white border border-slate-200 text-slate-600"
+                ? "bg-slate-900 text-white shadow-xs"
+                : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
           >
             {t("common.all")}
@@ -436,10 +539,10 @@ export function ProductsClient({
               key={cat.id}
               type="button"
               onClick={() => setCategoryFilter(cat.id)}
-              className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                 categoryFilter === cat.id
-                  ? "bg-slate-900 text-white"
-                  : "bg-white border border-slate-200 text-slate-600"
+                  ? "bg-slate-900 text-white shadow-xs"
+                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
               }`}
             >
               {locale === "kn" && cat.name_local ? cat.name_local : cat.name}
@@ -450,10 +553,20 @@ export function ProductsClient({
 
       {/* Product List */}
       {filteredProducts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <Package className="mx-auto h-10 w-10 text-slate-300" />
-          <p className="mt-3 text-sm font-bold text-slate-800">{t("products.emptyTitle")}</p>
-          <p className="mt-1 text-xs text-slate-500">{t("products.emptySubtitle")}</p>
+        <div className="card-3d rounded-3xl border border-dashed border-slate-300 p-10 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-50 text-teal-700">
+            <Package className="h-7 w-7" />
+          </div>
+          <p className="mt-3 text-base font-extrabold text-slate-900">
+            {t("products.emptyTitle")}
+          </p>
+          <p className="mt-1 text-xs font-medium text-slate-500 max-w-xs mx-auto">
+            {t("products.emptySubtitle")}
+          </p>
+          <Button onClick={openNew} disabled={!isWritable} className="mt-5">
+            <Plus className="h-4 w-4" />
+            {t("products.addProduct")}
+          </Button>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -463,37 +576,38 @@ export function ProductsClient({
             const displayName = locale === "kn" && p.name_local ? p.name_local : p.name;
 
             return (
-              <div
-                key={p.id}
-                className="flex flex-col rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs"
-              >
+              <div key={p.id} className="card-3d flex flex-col rounded-3xl p-4">
                 <div className="flex gap-3">
                   {p.image_url ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={p.image_url}
                       alt={p.name}
-                      className="h-16 w-16 rounded-xl object-cover border border-slate-100 shrink-0"
+                      className="h-16 w-16 rounded-2xl object-cover border border-slate-100 shrink-0 bg-slate-50"
                     />
                   ) : (
-                    <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-slate-100 text-slate-400 shrink-0">
-                      <Package className="h-6 w-6" />
+                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-50 to-emerald-50 text-teal-700 font-extrabold text-base shrink-0">
+                      {p.name.slice(0, 2).toUpperCase()}
                     </div>
                   )}
 
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-bold text-slate-900">{displayName}</p>
+                    <p className="truncate text-sm font-extrabold text-slate-900">
+                      {displayName}
+                    </p>
                     {p.name_local && locale === "en" && (
                       <p className="truncate text-xs text-slate-500">{p.name_local}</p>
                     )}
-                    <div className="mt-1 flex items-center gap-2 flex-wrap">
+                    <div className="mt-1 flex items-center gap-1.5 flex-wrap tabular-nums">
                       <span className="text-sm font-extrabold text-teal-800">
                         {formatINR(Number(p.sell_price))}
                       </span>
-                      <span className="text-[11px] text-slate-500">/ {t(`units.${p.unit}`)}</span>
+                      <span className="text-[11px] font-medium text-slate-400">
+                        / {t(`units.${p.unit}`)}
+                      </span>
                       {margin > 0 && (
-                        <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                          {margin}%
+                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                          {margin}% margin
                         </span>
                       )}
                     </div>
@@ -507,9 +621,9 @@ export function ProductsClient({
 
                 <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tabular-nums ${
                       Number(p.stock_qty) <= 0
-                        ? "bg-red-100 text-red-700"
+                        ? "bg-rose-100 text-rose-700"
                         : low
                         ? "bg-amber-100 text-amber-800"
                         : "bg-slate-100 text-slate-700"
@@ -527,7 +641,7 @@ export function ProductsClient({
                         setAdjustQty("");
                         setAdjustNote("");
                       }}
-                      className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                      className="rounded-xl p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-40 cursor-pointer"
                       title={t("products.adjustStock")}
                     >
                       <SlidersHorizontal className="h-4 w-4" />
@@ -536,7 +650,7 @@ export function ProductsClient({
                       type="button"
                       disabled={!isWritable}
                       onClick={() => openEdit(p)}
-                      className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 disabled:opacity-40"
+                      className="rounded-xl p-2 text-teal-700 hover:bg-teal-50 disabled:opacity-40 cursor-pointer"
                       title={t("common.edit")}
                     >
                       <Edit2 className="h-4 w-4" />
@@ -545,7 +659,7 @@ export function ProductsClient({
                       type="button"
                       disabled={!isWritable}
                       onClick={() => handleArchive(p)}
-                      className="rounded-lg p-2 text-red-600 hover:bg-red-50 disabled:opacity-40"
+                      className="rounded-xl p-2 text-rose-600 hover:bg-rose-50 disabled:opacity-40 cursor-pointer"
                       title={t("common.delete")}
                     >
                       <Archive className="h-4 w-4" />
@@ -558,101 +672,151 @@ export function ProductsClient({
         </div>
       )}
 
-      {/* Add / Edit Product Modal */}
+      {/* Add / Edit Product Full-Height Sheet (Always-visible sticky header & Save footer!) */}
       {modalOpen && (
-        <div className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4">
-          <div className="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-t-2xl sm:rounded-2xl bg-white shadow-xl">
-            <div className="sticky top-0 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 z-10">
-              <h3 className="text-base font-bold text-slate-900">
-                {form.id ? t("products.editProduct") : t("products.addProduct")}
-              </h3>
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 p-0 sm:p-4">
+          <form
+            onSubmit={handleSaveProduct}
+            className="flex w-full max-w-xl flex-col h-[96dvh] sm:h-auto sm:max-h-[90dvh] rounded-t-3xl sm:rounded-3xl bg-slate-50 shadow-2xl overflow-hidden"
+          >
+            {/* Sticky Header */}
+            <div className="shrink-0 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3.5 sm:px-5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  aria-label="Back to products"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer shrink-0"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+                <div className="min-w-0">
+                  <h3 className="truncate text-base font-extrabold text-slate-900">
+                    {form.id ? t("products.editProduct") : t("products.addProduct")}
+                  </h3>
+                  <p className="text-[11px] font-medium text-slate-500">
+                    Fill details &amp; tap {form.id ? "Save Changes" : "Save Product"} below
+                  </p>
+                </div>
+              </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
+                aria-label="Close"
+                className="rounded-xl p-2 text-slate-500 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveProduct} className="p-4 space-y-3.5">
+            {/* Scrollable Form Body */}
+            <div ref={formBodyRef} className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
               {formError && (
-                <div className="rounded-xl bg-red-50 border border-red-200 p-2.5 text-xs font-medium text-red-700">
+                <div className="rounded-2xl bg-red-50 border border-red-200 p-3 text-xs font-bold text-red-700">
                   {formError}
                 </div>
               )}
 
-              {/* Photo */}
-              <div className="flex items-center gap-3">
-                {form.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={form.image_url}
-                    alt="Preview"
-                    className="h-16 w-16 rounded-xl object-cover border border-slate-200"
-                  />
-                ) : (
-                  <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-                    <ImagePlus className="h-6 w-6" />
+              {inlineSuccess && (
+                <div className="flex items-center gap-2 rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-xs font-bold text-emerald-800">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                  <span>{inlineSuccess}</span>
+                </div>
+              )}
+
+              {/* Section 1: Basic Info */}
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-4 space-y-3.5 shadow-xs">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-teal-700">
+                  <Package className="h-3.5 w-3.5" />
+                  <span>Basic Details</span>
+                </div>
+
+                {/* Photo upload */}
+                <div className="flex items-center gap-3.5 rounded-2xl bg-slate-50 p-3 border border-slate-100">
+                  {form.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={form.image_url}
+                      alt="Preview"
+                      className="h-16 w-16 rounded-2xl object-cover border border-slate-200 shrink-0"
+                    />
+                  ) : (
+                    <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-white border border-dashed border-slate-300 text-slate-400 shrink-0">
+                      <ImagePlus className="h-6 w-6" />
+                    </div>
+                  )}
+                  <div className="min-w-0 space-y-1">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-teal-200 bg-white px-3.5 py-2 text-xs font-bold text-teal-800 hover:bg-teal-50 min-h-[38px] shadow-xs">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePhotoUpload}
+                        className="hidden"
+                        disabled={uploadingPhoto}
+                      />
+                      <span>
+                        {uploadingPhoto ? t("products.compressing") : t("products.uploadPhoto")}
+                      </span>
+                    </label>
+                    {form.image_url ? (
+                      <button
+                        type="button"
+                        onClick={() => setForm({ ...form, image_url: "" })}
+                        className="block text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+                      >
+                        Remove photo
+                      </button>
+                    ) : (
+                      <p className="text-[11px] text-slate-400">Optional · Auto-compressed WebP</p>
+                    )}
                   </div>
-                )}
-                <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 min-h-[40px]">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePhotoUpload}
-                    className="hidden"
-                    disabled={uploadingPhoto}
-                  />
-                  <span>
-                    {uploadingPhoto ? t("products.compressing") : t("products.uploadPhoto")}
-                  </span>
-                </label>
-              </div>
+                </div>
 
-              <Input
-                label={t("products.name")}
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                required
-                placeholder="Sona Masoori Rice"
-              />
-
-              <Input
-                label={`${t("products.nameLocal")} (${t("common.optional")})`}
-                value={form.name_local}
-                onChange={(e) => setForm({ ...form, name_local: e.target.value })}
-                placeholder="ಸೋನಾ ಮಸೂರಿ ಅಕ್ಕಿ"
-              />
-
-              {/* Barcode + Scan */}
-              <div className="flex items-end gap-2">
                 <Input
-                  label={`${t("products.barcode")} (${t("common.optional")})`}
-                  value={form.barcode}
-                  onChange={(e) => setForm({ ...form, barcode: e.target.value })}
-                  placeholder="8901234567890"
+                  ref={nameInputRef}
+                  label={t("products.name")}
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  required
+                  placeholder="Sona Masoori Rice"
                 />
-                <Button
-                  variant="outline"
-                  onClick={() => setScannerTarget("form")}
-                  className="shrink-0"
-                >
-                  <ScanBarcode className="h-4 w-4 text-teal-700" />
-                  <span>{t("products.scanBarcode")}</span>
-                </Button>
-              </div>
 
-              {/* Category + Quick Add */}
-              <div className="space-y-2">
-                <label className="block text-xs font-semibold text-slate-700">
-                  {t("products.category")}
-                </label>
-                <div className="flex gap-2">
+                <Input
+                  label={`${t("products.nameLocal")} (${t("common.optional")})`}
+                  value={form.name_local}
+                  onChange={(e) => setForm({ ...form, name_local: e.target.value })}
+                  placeholder="ಸೋನಾ ಮಸೂರಿ ಅಕ್ಕಿ"
+                />
+
+                {/* Barcode + Scan */}
+                <div className="flex items-end gap-2">
+                  <div className="flex-1">
+                    <Input
+                      label={`${t("products.barcode")} (${t("common.optional")})`}
+                      value={form.barcode}
+                      onChange={(e) => setForm({ ...form, barcode: e.target.value })}
+                      placeholder="8901234567890"
+                    />
+                  </div>
+                  <Button
+                    variant="outline"
+                    onClick={() => setScannerTarget("form")}
+                    className="shrink-0 min-h-[46px] border-teal-200 text-teal-800 hover:bg-teal-50"
+                  >
+                    <ScanBarcode className="h-4 w-4 text-teal-700" />
+                    <span>Scan</span>
+                  </Button>
+                </div>
+
+                {/* Category + Quick Add */}
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold tracking-wide text-slate-700">
+                    {t("products.category")}
+                  </label>
                   <select
                     value={form.category_id}
                     onChange={(e) => setForm({ ...form, category_id: e.target.value })}
-                    className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm min-h-[44px]"
+                    className={SELECT_CLS}
                   >
                     <option value="">{t("common.none")}</option>
                     {categories.map((cat) => (
@@ -661,176 +825,233 @@ export function ProductsClient({
                       </option>
                     ))}
                   </select>
-                </div>
-                <div className="flex gap-2">
-                  <input
-                    value={newCategoryName}
-                    onChange={(e) => setNewCategoryName(e.target.value)}
-                    placeholder={t("products.addCategory")}
-                    className="flex-1 rounded-xl border border-dashed border-slate-300 px-3 py-1.5 text-xs min-h-[36px]"
-                  />
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={addingCat || !newCategoryName.trim()}
-                    onClick={handleAddCategory}
-                  >
-                    {t("common.add")}
-                  </Button>
+                  <div className="flex gap-2">
+                    <input
+                      value={newCategoryName}
+                      onChange={(e) => setNewCategoryName(e.target.value)}
+                      placeholder={t("products.addCategory")}
+                      className="flex-1 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-3 py-2 text-xs font-medium min-h-[38px] focus:bg-white focus:outline-none focus:border-teal-600"
+                    />
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={addingCat || !newCategoryName.trim()}
+                      onClick={handleAddCategory}
+                      className="min-h-[38px]"
+                    >
+                      {t("common.add")}
+                    </Button>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {t("products.unit")}
+              {/* Section 2: Pricing & Profit */}
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-4 space-y-3.5 shadow-xs">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-700">
+                  <Tag className="h-3.5 w-3.5" />
+                  <span>Pricing, GST &amp; Profit</span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <Input
+                    label={t("products.buyPrice")}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    inputMode="decimal"
+                    value={form.buy_price}
+                    onChange={(e) => setForm({ ...form, buy_price: e.target.value })}
+                    required
+                  />
+                  <Input
+                    label={t("products.sellPrice")}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    inputMode="decimal"
+                    value={form.sell_price}
+                    onChange={(e) => setForm({ ...form, sell_price: e.target.value })}
+                    required
+                  />
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold tracking-wide text-slate-700">
+                      GST %
+                    </label>
+                    <select
+                      value={form.gst_rate}
+                      onChange={(e) => setForm({ ...form, gst_rate: e.target.value })}
+                      className={SELECT_CLS}
+                    >
+                      {GST_RATES.map((r) => (
+                        <option key={r} value={String(r)}>
+                          {r}%
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <Input
+                    label={t("products.mrp")}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    inputMode="decimal"
+                    value={form.mrp}
+                    onChange={(e) => setForm({ ...form, mrp: e.target.value })}
+                    placeholder="Optional"
+                  />
+                </div>
+
+                {profitPreview && (
+                  <div className="flex items-center gap-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-bold text-emerald-900 tabular-nums">
+                    <Sparkles className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <span>
+                      Est. Profit / {form.unit}:{" "}
+                      <strong>{formatINR(profitPreview.profitAmount)}</strong> · GST:{" "}
+                      {formatINR(profitPreview.gstAmount)} · Margin: {profitPreview.margin}%
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {/* Section 3: Stock & Visibility */}
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-4 space-y-3.5 shadow-xs">
+                <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-indigo-700">
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span>Stock &amp; Catalog</span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1.5 block text-xs font-bold tracking-wide text-slate-700">
+                      {t("products.unit")}
+                    </label>
+                    <select
+                      value={form.unit}
+                      onChange={(e) => setForm({ ...form, unit: e.target.value as ProductUnit })}
+                      className={SELECT_CLS}
+                    >
+                      {PRODUCT_UNITS.map((u) => (
+                        <option key={u} value={u}>
+                          {t(`units.${u}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <Input
+                    label={t("products.lowStockLevel")}
+                    type="number"
+                    step="any"
+                    min="0"
+                    inputMode="decimal"
+                    value={form.low_stock_level}
+                    onChange={(e) => setForm({ ...form, low_stock_level: e.target.value })}
+                  />
+                </div>
+
+                {!form.id && (
+                  <Input
+                    label={t("products.stockQty")}
+                    type="number"
+                    step="any"
+                    min="0"
+                    inputMode="decimal"
+                    value={form.stock_qty}
+                    onChange={(e) => setForm({ ...form, stock_qty: e.target.value })}
+                    hint="You can add more batches later from Stock In."
+                  />
+                )}
+
+                <div className="grid gap-2 sm:grid-cols-2 pt-1">
+                  <label className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 text-xs font-bold text-slate-800 cursor-pointer hover:border-teal-300">
+                    <input
+                      type="checkbox"
+                      checked={form.allow_loose_weight}
+                      onChange={(e) =>
+                        setForm({ ...form, allow_loose_weight: e.target.checked })
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-teal-700"
+                    />
+                    <span>{t("products.looseWeight")}</span>
                   </label>
-                  <select
-                    value={form.unit}
-                    onChange={(e) => setForm({ ...form, unit: e.target.value as ProductUnit })}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm min-h-[44px]"
-                  >
-                    {PRODUCT_UNITS.map((u) => (
-                      <option key={u} value={u}>
-                        {t(`units.${u}`)}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <Input
-                  label={t("products.lowStockLevel")}
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={form.low_stock_level}
-                  onChange={(e) => setForm({ ...form, low_stock_level: e.target.value })}
-                />
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <Input
-                  label={t("products.buyPrice")}
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={form.buy_price}
-                  onChange={(e) => setForm({ ...form, buy_price: e.target.value })}
-                  required
-                />
-                <Input
-                  label={t("products.sellPrice")}
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={form.sell_price}
-                  onChange={(e) => setForm({ ...form, sell_price: e.target.value })}
-                  required
-                />
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    GST %
+                  <label className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 text-xs font-bold text-slate-800 cursor-pointer hover:border-teal-300">
+                    <input
+                      type="checkbox"
+                      checked={form.show_in_catalog}
+                      onChange={(e) =>
+                        setForm({ ...form, show_in_catalog: e.target.checked })
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-teal-700"
+                    />
+                    <span>{t("products.showInCatalog")}</span>
                   </label>
-                  <select
-                    value={form.gst_rate}
-                    onChange={(e) => setForm({ ...form, gst_rate: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2.5 text-sm min-h-[44px]"
-                  >
-                    {GST_RATES.map((r) => (
-                      <option key={r} value={String(r)}>
-                        {r}%
-                      </option>
-                    ))}
-                  </select>
                 </div>
-                <Input
-                  label={t("products.mrp")}
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={form.mrp}
-                  onChange={(e) => setForm({ ...form, mrp: e.target.value })}
-                />
               </div>
+            </div>
 
-              {Number(form.sell_price) > 0 && (
-                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-900">
-                  {(() => {
-                    const b = calcGstProfit(
-                      1,
-                      Number(form.sell_price) || 0,
-                      Number(form.buy_price) || 0,
-                      Number(form.gst_rate) || 0,
-                      true
-                    );
-                    return `Est. Profit / ${form.unit}: ${formatINR(b.profitAmount)} (GST: ${formatINR(b.gstAmount)} · Margin: ${calcProfitMarginPercent(Number(form.buy_price) || 0, b.taxableAmount)}%)`;
-                  })()}
-                </div>
-              )}
-
-              {!form.id && (
-                <Input
-                  label={t("products.stockQty")}
-                  type="number"
-                  step="any"
-                  value={form.stock_qty}
-                  onChange={(e) => setForm({ ...form, stock_qty: e.target.value })}
-                />
-              )}
-
-              <div className="space-y-2 pt-1">
-                <label className="flex items-center gap-2.5 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={form.allow_loose_weight}
-                    onChange={(e) =>
-                      setForm({ ...form, allow_loose_weight: e.target.checked })
-                    }
-                    className="h-4 w-4 rounded border-slate-300 text-teal-700"
-                  />
-                  <span>{t("products.looseWeight")}</span>
-                </label>
-                <label className="flex items-center gap-2.5 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={form.show_in_catalog}
-                    onChange={(e) =>
-                      setForm({ ...form, show_in_catalog: e.target.checked })
-                    }
-                    className="h-4 w-4 rounded border-slate-300 text-teal-700"
-                  />
-                  <span>{t("products.showInCatalog")}</span>
-                </label>
+            {/* Always-Visible Sticky Footer with Dedicated Action Buttons */}
+            <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 sm:px-5 pb-safe shadow-[0_-8px_24px_-16px_rgba(15,23,42,0.18)]">
+              <div className="flex flex-wrap gap-2">
+                {form.id ? (
+                  <>
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => setModalOpen(false)}
+                    >
+                      {t("common.cancel")}
+                    </Button>
+                    <Button
+                      type="submit"
+                      className="flex-[2]"
+                      disabled={saving || uploadingPhoto}
+                    >
+                      {saving ? t("common.loading") : "Save Changes"}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      className="flex-1 border-teal-200 text-teal-800 hover:bg-teal-50"
+                      disabled={saving || uploadingPhoto}
+                      onClick={() => {
+                        addAnotherRef.current = true;
+                      }}
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span>Save &amp; Add Next</span>
+                    </Button>
+                    <Button
+                      type="submit"
+                      className="flex-1"
+                      disabled={saving || uploadingPhoto}
+                      onClick={() => {
+                        addAnotherRef.current = false;
+                      }}
+                    >
+                      {saving ? t("common.loading") : "Save Product"}
+                    </Button>
+                  </>
+                )}
               </div>
-
-              <div className="flex gap-2 pt-2">
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  onClick={() => setModalOpen(false)}
-                >
-                  {t("common.cancel")}
-                </Button>
-                <Button type="submit" className="flex-1" disabled={saving || uploadingPhoto}>
-                  {saving ? t("common.loading") : t("common.save")}
-                </Button>
-              </div>
-            </form>
-          </div>
+            </div>
+          </form>
         </div>
       )}
 
       {/* Adjust Stock Modal */}
       {adjustTarget && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
           <form
             onSubmit={handleAdjustSubmit}
-            className="w-full max-w-sm rounded-2xl bg-white p-5 space-y-4 shadow-xl"
+            className="w-full max-w-sm rounded-3xl bg-white p-5 space-y-4 shadow-2xl"
           >
             <div>
-              <h3 className="text-base font-bold text-slate-900">
+              <h3 className="text-base font-extrabold text-slate-900">
                 {t("products.adjustStock")}
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs font-medium text-slate-500 mt-0.5">
                 {adjustTarget.name} · Current:{" "}
                 {formatQty(Number(adjustTarget.stock_qty), adjustTarget.unit)}
               </p>
@@ -883,4 +1104,3 @@ export function ProductsClient({
     </div>
   );
 }
-

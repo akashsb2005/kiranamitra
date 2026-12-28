@@ -81,7 +81,7 @@ export function CameraBarcodeScanner({ onDetected, onClose }: CameraBarcodeScann
   }, [containerId, onDetected]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4">
       <div className="w-full max-w-sm overflow-hidden rounded-2xl bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
