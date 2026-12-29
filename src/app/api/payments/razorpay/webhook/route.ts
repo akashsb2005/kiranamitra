@@ -92,6 +92,10 @@ export async function POST(request: Request) {
     const updatePayload: Record<string, unknown> = {
       subscription_status: nextStatus,
     };
+    if (nextStatus === "active") {
+      updatePayload.is_active = true;
+      updatePayload.accept_public_orders = true;
+    }
     if (subId) updatePayload.razorpay_subscription_id = subId;
     if (subEntity?.customer_id) updatePayload.razorpay_customer_id = subEntity.customer_id;
     if (periodEnd) updatePayload.current_period_end = periodEnd;

@@ -5,6 +5,9 @@ import { getCustomerSessionFromCookies } from "@/lib/customer-auth";
 import { StorefrontClient } from "@/components/storefront/StorefrontClient";
 import type { PublicCatalogProduct, Shop } from "@/types/database";
 
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default async function PublicShopPage({
   params,
 }: {

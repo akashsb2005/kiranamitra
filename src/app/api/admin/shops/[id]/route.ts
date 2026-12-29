@@ -40,6 +40,10 @@ export async function PATCH(
 
   if (body.subscription_status) {
     update.subscription_status = body.subscription_status;
+    if (body.subscription_status === "active") {
+      update.is_active = true;
+      update.accept_public_orders = true;
+    }
   }
   if (typeof body.is_active === "boolean") {
     update.is_active = body.is_active;
@@ -52,6 +56,8 @@ export async function PATCH(
     newEnd.setDate(newEnd.getDate() + body.extend_trial_days);
     update.trial_ends_at = newEnd.toISOString();
     update.subscription_status = "trialing";
+    update.is_active = true;
+    update.accept_public_orders = true;
   }
   if (
     body.extend_trial_minutes &&
@@ -61,12 +67,16 @@ export async function PATCH(
     const newEnd = new Date(Date.now() + body.extend_trial_minutes * 60 * 1000);
     update.trial_ends_at = newEnd.toISOString();
     update.subscription_status = "trialing";
+    update.is_active = true;
+    update.accept_public_orders = true;
   }
   if (body.activate_days && body.activate_days > 0 && body.activate_days <= 366) {
     const periodEnd = new Date();
     periodEnd.setDate(periodEnd.getDate() + body.activate_days);
     update.current_period_end = periodEnd.toISOString();
     update.subscription_status = "active";
+    update.is_active = true;
+    update.accept_public_orders = true;
   }
 
   if (Object.keys(update).length === 0) {
