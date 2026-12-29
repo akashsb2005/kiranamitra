@@ -22,6 +22,7 @@ interface SettingsClientProps {
   platformUpiId?: string;
   platformUpiName?: string;
   platformWhatsapp?: string;
+  platformQrUrl?: string | null;
   subscriptionPriceInr?: number;
   razorpayEnabled?: boolean;
 }
@@ -35,6 +36,7 @@ export function SettingsClient({
   platformUpiId = "",
   platformUpiName = "KiranaMitra",
   platformWhatsapp = "",
+  platformQrUrl = null,
   subscriptionPriceInr = 299,
   razorpayEnabled = false,
 }: SettingsClientProps) {
@@ -200,18 +202,21 @@ export function SettingsClient({
           )}
         </div>
 
-        {isOwner && platformUpiId.trim() !== "" && (shop.subscription_status !== "active" || !isWritable) && (
-          <PlatformUpiRenewCard
-            upiId={platformUpiId.trim()}
-            payeeName={platformUpiName}
-            amountInr={subscriptionPriceInr}
-            whatsappPhone={platformWhatsapp}
-            shopName={shop.name}
-            shopSlug={shop.slug}
-            ownerPhone={shop.phone}
-            isExpired={!isWritable}
-          />
-        )}
+        {isOwner &&
+          (platformUpiId.trim() !== "" || Boolean(platformQrUrl)) &&
+          (shop.subscription_status !== "active" || !isWritable) && (
+            <PlatformUpiRenewCard
+              upiId={platformUpiId.trim()}
+              payeeName={platformUpiName}
+              amountInr={subscriptionPriceInr}
+              whatsappPhone={platformWhatsapp}
+              qrImageUrl={platformQrUrl}
+              shopName={shop.name}
+              shopSlug={shop.slug}
+              ownerPhone={shop.phone}
+              isExpired={!isWritable}
+            />
+          )}
       </section>
 
       {/* Shop & UPI details */}

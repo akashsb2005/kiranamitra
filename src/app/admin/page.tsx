@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isEnvConfigured } from "@/lib/utils";
 import { roundMoney } from "@/lib/money";
+import { getPlatformPaymentSettings } from "@/lib/platform-settings";
 import {
   AdminClient,
   type AdminAuditRow,
@@ -182,11 +183,14 @@ export default async function AdminPage() {
     created_at: a.created_at,
   }));
 
+  const paymentSettings = await getPlatformPaymentSettings();
+
   return (
     <AdminClient
       initialShops={detailedShops}
       allUsers={allUsers}
       auditLogs={auditLogs}
+      initialPaymentSettings={paymentSettings}
     />
   );
 }

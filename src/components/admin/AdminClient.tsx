@@ -20,6 +20,8 @@ import {
   X,
 } from "lucide-react";
 import { formatINR } from "@/lib/money";
+import { PlatformPaymentPanel } from "@/components/admin/PlatformPaymentPanel";
+import type { PlatformPaymentSettings } from "@/lib/platform-settings";
 import type { Shop } from "@/types/database";
 
 const PRICE_PER_SHOP = 299;
@@ -80,13 +82,15 @@ export function AdminClient({
   initialShops,
   allUsers,
   auditLogs,
+  initialPaymentSettings,
 }: {
   initialShops: AdminShopDetail[];
   allUsers: AdminUserRow[];
   auditLogs: AdminAuditRow[];
+  initialPaymentSettings: PlatformPaymentSettings;
 }) {
   const [shops, setShops] = useState<AdminShopDetail[]>(initialShops);
-  const [tab, setTab] = useState<"shops" | "users" | "audit">("shops");
+  const [tab, setTab] = useState<"shops" | "users" | "payments" | "audit">("shops");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "trialing" | "unpaid">("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -246,11 +250,12 @@ export function AdminClient({
 
         {/* Navigation Tabs + Search */}
         <div className="card-3d-dark rounded-2xl p-3.5 flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {(
               [
                 ["shops", `Shops (${shops.length})`],
                 ["users", `All Logins (${allUsers.length})`],
+                ["payments", "Payment QR"],
                 ["audit", `Audit Logs (${auditLogs.length})`],
               ] as const
             ).map(([k, label]) => (
@@ -475,7 +480,12 @@ export function AdminClient({
           </div>
         )}
 
-        {/* TAB 3: AUDIT LOGS */}
+        {/* TAB 3: ADMIN-ONLY PAYMENT QR & UPI SETTINGS */}
+        {tab === "payments" && (
+          <PlatformPaymentPanel initialSettings={initialPaymentSettings} />
+        )}
+
+        {/* TAB 4: AUDIT LOGS */}
         {tab === "audit" && (
           <div className="card-3d-dark rounded-3xl divide-y divide-slate-800/80 overflow-hidden">
             {auditLogs.length === 0 ? (

@@ -17,6 +17,7 @@ interface PlatformUpiRenewCardProps {
   payeeName: string;
   amountInr: number;
   whatsappPhone?: string | null;
+  qrImageUrl?: string | null;
   shopName: string;
   shopSlug: string;
   ownerPhone: string;
@@ -28,6 +29,7 @@ export function PlatformUpiRenewCard({
   payeeName,
   amountInr,
   whatsappPhone,
+  qrImageUrl,
   shopName,
   shopSlug,
   ownerPhone,
@@ -40,6 +42,7 @@ export function PlatformUpiRenewCard({
   const cleanUpiId = upiId.trim().replace(/\s+/g, "");
   const isValidUpiId = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/.test(cleanUpiId);
   const note = `KM-${shopSlug}`;
+  const activeQrSrc = qrImageUrl || qrDataUrl;
 
   // Personal-UPI-safe URI (NO `am=` or `tn=`, literal `@`, `%20` spaces):
   // GPay / PhonePe block pre-filled `am=` on non-merchant personal UPI IDs with
@@ -67,7 +70,7 @@ export function PlatformUpiRenewCard({
   );
 
   useEffect(() => {
-    if (!isValidUpiId) {
+    if (qrImageUrl || !isValidUpiId) {
       setQrDataUrl(null);
       return;
     }
@@ -88,7 +91,7 @@ export function PlatformUpiRenewCard({
     return () => {
       active = false;
     };
-  }, [basicUpiUri, isValidUpiId]);
+  }, [basicUpiUri, isValidUpiId, qrImageUrl]);
 
   async function copyText(text: string, type: "id" | "amt") {
     try {
@@ -112,15 +115,13 @@ export function PlatformUpiRenewCard({
   );
   const waHref = waNumber ? `https://wa.me/${waNumber}?text=${waText}` : null;
 
-  if (!isValidUpiId) {
+  if (!isValidUpiId && !qrImageUrl) {
     return (
       <div className="rounded-3xl border border-amber-300 bg-amber-50 p-4 text-xs font-semibold text-amber-900 flex items-start gap-2.5">
         <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
         <span>
-          Platform UPI ID format looks invalid (<code>{cleanUpiId || "empty"}</code>).
-          Please set a valid UPI ID (example: <code>name@okaxis</code> or{" "}
-          <code>98xxxxxxxx@ybl</code>) in Vercel Environment Variables (
-          <code>PLATFORM_UPI_ID</code>).
+          Platform payment QR / UPI ID has not been configured yet. Please contact the
+          KiranaMitra support team to renew your plan.
         </span>
       </div>
     );
@@ -135,20 +136,22 @@ export function PlatformUpiRenewCard({
       }`}
     >
       <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-        {qrDataUrl && (
+        {activeQrSrc && (
           <div className="mx-auto sm:mx-0 shrink-0 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={qrDataUrl}
-              alt={`UPI QR for ${cleanUpiId}`}
-              className="h-44 w-44 rounded-lg bg-white"
+              src={activeQrSrc}
+              alt={`Official UPI QR for ${payeeName}`}
+              className="h-44 w-44 rounded-lg bg-white object-contain"
             />
             <p className="mt-1 text-[11px] font-bold text-slate-700">
               Scan &amp; enter <span className="text-teal-700">₹{amountInr}</span>
             </p>
             <a
-              href={qrDataUrl}
+              href={activeQrSrc}
               download={`kiranamitra-upi-qr.png`}
+              target="_blank"
+              rel="noopener noreferrer"
               className="mt-1.5 inline-flex items-center justify-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-200"
             >
               <Download className="h-3 w-3" />
@@ -180,28 +183,32 @@ export function PlatformUpiRenewCard({
           </div>
 
           {/* Primary UPI App Button (personal + merchant compatible) */}
-          <a
-            href={basicUpiUri}
-            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-teal-600 to-teal-700 px-5 py-3 text-sm font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(15,118,110,0.7)] active:scale-[0.97] transition-transform min-h-[48px]"
-          >
-            <ExternalLink className="h-4 w-4" />
-            <span>Open UPI App · Pay ₹{amountInr}</span>
-          </a>
+          {isValidUpiId && (
+            <a
+              href={basicUpiUri}
+              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-teal-600 to-teal-700 px-5 py-3 text-sm font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(15,118,110,0.7)] active:scale-[0.97] transition-transform min-h-[48px]"
+            >
+              <ExternalLink className="h-4 w-4" />
+              <span>Open UPI App · Pay ₹{amountInr}</span>
+            </a>
+          )}
 
           {/* Copy UPI ID & Amount */}
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => copyText(cleanUpiId, "id")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 active:scale-95 transition-transform cursor-pointer"
-            >
-              {copiedId ? (
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 text-teal-700" />
-              )}
-              <span className="font-mono">{copiedId ? "Copied!" : cleanUpiId}</span>
-            </button>
+            {isValidUpiId && (
+              <button
+                type="button"
+                onClick={() => copyText(cleanUpiId, "id")}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 active:scale-95 transition-transform cursor-pointer"
+              >
+                {copiedId ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 text-teal-700" />
+                )}
+                <span className="font-mono">{copiedId ? "Copied!" : cleanUpiId}</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => copyText(String(amountInr), "amt")}
@@ -216,14 +223,16 @@ export function PlatformUpiRenewCard({
             </button>
           </div>
 
-          <p className="text-[11px] text-slate-500">
-            Using a Business/Merchant UPI app?{" "}
-            <a href={merchantUpiUri} className="font-bold text-teal-700 underline">
-              Try pre-filled ₹{amountInr} link
-            </a>
-            . If a UPI app says &ldquo;something went wrong&rdquo;, simply copy the UPI ID
-            above and pay inside GPay/PhonePe directly.
-          </p>
+          {isValidUpiId && (
+            <p className="text-[11px] text-slate-500">
+              Using a Business/Merchant UPI app?{" "}
+              <a href={merchantUpiUri} className="font-bold text-teal-700 underline">
+                Try pre-filled ₹{amountInr} link
+              </a>
+              . If a UPI app says &ldquo;something went wrong&rdquo;, scan the official QR
+              or copy the UPI ID and pay directly in GPay/PhonePe.
+            </p>
+          )}
         </div>
       </div>
 
