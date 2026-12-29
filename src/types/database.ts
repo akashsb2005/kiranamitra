@@ -296,6 +296,9 @@ export interface Order {
   payment_status: PaymentStatus;
   payment_provider: string;
   payment_ref: string | null;
+  payment_proof_path?: string | null;
+  payment_proof_uploaded_at?: string | null;
+  payment_proof_note?: string | null;
   paid_confirmed_at: string | null;
   paid_confirmed_by: string | null;
   status: OrderStatus;

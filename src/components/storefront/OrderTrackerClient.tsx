@@ -7,11 +7,13 @@ import {
   CheckCircle2,
   Clock,
   Copy,
+  ImagePlus,
   PackageCheck,
   Phone,
   RefreshCw,
   ShoppingBag,
   Store,
+  Upload,
   XCircle,
 } from "lucide-react";
 import { formatINR, formatQty } from "@/lib/money";
@@ -37,6 +39,8 @@ export interface TrackedOrderPayload {
     payment_status: PaymentStatus;
     status: OrderStatus;
     total_amount: number;
+    proof_uploaded?: boolean;
+    proof_uploaded_at?: string | null;
     created_at: string;
     updated_at: string;
     items: Array<{ name: string; unit: string; qty: number; line_total: number }>;
@@ -115,9 +119,53 @@ export function OrderTrackerClient({
   const [updateBanner, setUpdateBanner] = useState<string | null>(null);
   const [upiQr, setUpiQr] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  const [proofNote, setProofNote] = useState("");
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [proofError, setProofError] = useState<string | null>(null);
+  const [proofSent, setProofSent] = useState(Boolean(initialData.order.proof_uploaded));
 
   const prevStatusRef = useRef(initialData.order.status);
   const prevPayRef = useRef(initialData.order.payment_status);
+
+  useEffect(() => {
+    if (data.order.proof_uploaded) setProofSent(true);
+  }, [data.order.proof_uploaded]);
+
+  async function handleProofUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setProofError(null);
+    setUploadingProof(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      if (proofNote.trim()) fd.append("note", proofNote.trim());
+      const res = await fetch(
+        `/api/public/shops/${shop.slug}/orders/${order.order_id}/proof`,
+        {
+          method: "POST",
+          body: fd,
+        }
+      );
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Could not upload screenshot");
+      setProofSent(true);
+      setData((prev) => ({
+        ...prev,
+        order: {
+          ...prev.order,
+          payment_status: "awaiting_verification",
+          proof_uploaded: true,
+          proof_uploaded_at: json.proof_uploaded_at ?? new Date().toISOString(),
+        },
+      }));
+    } catch (err) {
+      setProofError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploadingProof(false);
+    }
+  }
 
   const { order, shop, payment } = data;
   const isTerminal =
@@ -390,6 +438,58 @@ export function OrderTrackerClient({
                 ? "Amount Copied!"
                 : `Copy Amount (${formatINR(order.total_amount)})`}
             </button>
+
+            {/* Private Payment Screenshot Upload (received ONLY in Owner Portal) */}
+            <div className="mt-3 border-t border-teal-200/80 pt-3 text-left space-y-2">
+              <p className="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                <ImagePlus className="h-4 w-4 text-teal-700" />
+                Already paid? Send screenshot to shop owner
+              </p>
+              <p className="text-[11px] text-slate-500">
+                Private &amp; secure — only the shop owner can view your payment screenshot.
+              </p>
+
+              {proofSent && (
+                <div className="flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-bold text-emerald-800">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>
+                    Screenshot sent to shop owner! Waiting for owner confirmation.
+                  </span>
+                </div>
+              )}
+
+              {proofError && (
+                <p className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs font-semibold text-red-700">
+                  {proofError}
+                </p>
+              )}
+
+              <input
+                value={proofNote}
+                onChange={(e) => setProofNote(e.target.value)}
+                placeholder="Optional: UTR / Transaction Ref No."
+                maxLength={64}
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium min-h-[40px]"
+              />
+
+              <label className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-emerald-500 to-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm active:scale-[0.98] transition-transform min-h-[44px]">
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={uploadingProof}
+                  onChange={handleProofUpload}
+                  className="hidden"
+                />
+                <Upload className="h-4 w-4" />
+                <span>
+                  {uploadingProof
+                    ? "Sending screenshot..."
+                    : proofSent
+                    ? "Replace Payment Screenshot"
+                    : "Upload Payment Screenshot"}
+                </span>
+              </label>
+            </div>
           </div>
         )}
 

@@ -42,7 +42,7 @@ export async function GET(
     const { data: order } = await admin
       .from("orders")
       .select(
-        "id, order_number, customer_name, customer_phone, fulfillment_type, payment_method, payment_status, status, total_amount, created_at, updated_at, order_items(product_name_snapshot, unit_snapshot, qty, line_total)"
+        "id, order_number, customer_name, customer_phone, fulfillment_type, payment_method, payment_status, status, total_amount, payment_proof_path, payment_proof_uploaded_at, created_at, updated_at, order_items(product_name_snapshot, unit_snapshot, qty, line_total)"
       )
       .eq("id", orderId)
       .eq("shop_id", shop.id)
@@ -97,6 +97,8 @@ export async function GET(
           payment_status: order.payment_status,
           status: order.status,
           total_amount: Number(order.total_amount),
+          proof_uploaded: Boolean(order.payment_proof_path),
+          proof_uploaded_at: order.payment_proof_uploaded_at ?? null,
           created_at: order.created_at,
           updated_at: order.updated_at,
           items: (order.order_items ?? []).map(

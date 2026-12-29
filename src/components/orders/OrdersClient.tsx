@@ -1,7 +1,17 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Bell, CheckCircle2, ClipboardList, MessageCircle, Phone, Receipt, XCircle } from "lucide-react";
+import {
+  Bell,
+  CheckCircle2,
+  ClipboardList,
+  Image as ImageIcon,
+  MessageCircle,
+  Phone,
+  Receipt,
+  X,
+  XCircle,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatINR, formatQty } from "@/lib/money";
 import { buildOrderStatusMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
@@ -53,6 +63,32 @@ export function OrdersClient({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [dualBill, setDualBill] = useState<DualBillData | null>(null);
+  const [proofModal, setProofModal] = useState<{
+    order: OrderWithCustomer;
+    signedUrl: string;
+    note: string | null;
+    uploadedAt: string | null;
+  } | null>(null);
+  const [loadingProofId, setLoadingProofId] = useState<string | null>(null);
+
+  async function handleViewProof(order: OrderWithCustomer) {
+    setLoadingProofId(order.id);
+    try {
+      const res = await fetch(`/api/orders/${order.id}/proof`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not load payment proof");
+      setProofModal({
+        order,
+        signedUrl: data.signed_url,
+        note: data.note ?? null,
+        uploadedAt: data.uploaded_at ?? null,
+      });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not load payment proof");
+    } finally {
+      setLoadingProofId(null);
+    }
+  }
 
   function showToast(msg: string) {
     setToast(msg);
@@ -328,11 +364,19 @@ export function OrdersClient({
                           ? "bg-emerald-100 text-emerald-800"
                           : order.payment_method === "udhaar"
                           ? "bg-violet-100 text-violet-900"
+                          : order.payment_status === "awaiting_verification"
+                          ? "bg-indigo-100 text-indigo-900"
                           : "bg-amber-100 text-amber-900"
                       }`}
                     >
-                      {order.payment_method === "udhaar" ? "PAY LATER (UDHAAR)" : order.payment_method} · {order.payment_status}
+                      {order.payment_method === "udhaar" ? "PAY LATER (UDHAAR)" : order.payment_method} · {order.payment_status.replace(/_/g, " ")}
                     </span>
+                    {order.payment_proof_path && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-800">
+                        <ImageIcon className="h-3 w-3" />
+                        Proof Sent
+                      </span>
+                    )}
                   </div>
                   <p className="mt-1 text-xs text-slate-600">
                     {order.customer_name}
@@ -381,6 +425,18 @@ export function OrdersClient({
               )}
 
               <div className="flex flex-wrap gap-2">
+                {order.payment_proof_path && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={loadingProofId === order.id}
+                    onClick={() => handleViewProof(order)}
+                    className="border-indigo-300 bg-indigo-50 text-indigo-900 hover:bg-indigo-100"
+                  >
+                    <ImageIcon className="h-3.5 w-3.5 text-indigo-700" />
+                    {loadingProofId === order.id ? "Loading..." : "View Payment Screenshot"}
+                  </Button>
+                )}
                 {order.status !== "rejected" && order.status !== "cancelled" && (
                   <Button
                     size="sm"
@@ -481,6 +537,81 @@ export function OrdersClient({
           isOwner={isOwner}
           onClose={() => setDualBill(null)}
         />
+      )}
+
+      {/* Owner-Only Private UPI Payment Screenshot Modal */}
+      {proofModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white p-5 space-y-4 shadow-2xl">
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900">
+                  UPI Payment Proof · {proofModal.order.order_number}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {proofModal.order.customer_name} ·{" "}
+                  <strong>{formatINR(Number(proofModal.order.total_amount))}</strong>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProofModal(null)}
+                className="rounded-xl p-1.5 text-slate-500 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-2 flex items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={proofModal.signedUrl}
+                alt="Customer UPI payment screenshot"
+                className="max-h-[55vh] w-auto rounded-xl object-contain"
+              />
+            </div>
+
+            <div className="space-y-1 text-xs text-slate-600">
+              {proofModal.note && (
+                <p>
+                  UTR / Ref: <strong className="font-mono text-slate-900">{proofModal.note}</strong>
+                </p>
+              )}
+              {proofModal.uploadedAt && (
+                <p>
+                  Uploaded: {new Date(proofModal.uploadedAt).toLocaleString("en-IN")}
+                </p>
+              )}
+              <p className="text-[11px] text-amber-700 font-medium">
+                Always double-check your bank/UPI app before marking paid.
+              </p>
+            </div>
+
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setProofModal(null)}
+              >
+                Close
+              </Button>
+              {proofModal.order.payment_status !== "paid" && isWritable && (
+                <Button
+                  className="flex-1"
+                  disabled={busyId === proofModal.order.id}
+                  onClick={async () => {
+                    const target = proofModal.order;
+                    setProofModal(null);
+                    await handleConfirmPaid(target);
+                  }}
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  Confirm UPI Paid
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
