@@ -37,7 +37,12 @@ export default async function PublicShopPage({
 
   const shop = shopData as Shop;
   const { isWritable } = computeShopWritability(shop);
-  const isUnavailable = !shop.accept_public_orders || !isWritable;
+  const unavailableReason: "paused" | "expired" | null = !shop.accept_public_orders
+    ? "paused"
+    : !isWritable
+    ? "expired"
+    : null;
+  const isUnavailable = unavailableReason !== null;
 
   const { data: products } = isUnavailable
     ? { data: [] }
@@ -91,6 +96,7 @@ export default async function PublicShopPage({
       }}
       products={(products ?? []) as PublicCatalogProduct[]}
       isUnavailable={isUnavailable}
+      unavailableReason={unavailableReason}
       initialCustomer={initialCustomer}
     />
   );

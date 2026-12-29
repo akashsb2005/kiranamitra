@@ -44,11 +44,13 @@ export function StorefrontClient({
   shop,
   products,
   isUnavailable,
+  unavailableReason = null,
   initialCustomer = null,
 }: {
   shop: PublicShopInfo;
   products: PublicCatalogProduct[];
   isUnavailable: boolean;
+  unavailableReason?: "paused" | "expired" | null;
   initialCustomer?: SignedInCustomer | null;
 }) {
   const [search, setSearch] = useState("");
@@ -236,8 +238,10 @@ export function StorefrontClient({
           <Store className="mx-auto h-10 w-10 text-slate-300" />
           <h1 className="mt-3 text-lg font-bold text-slate-900">{shop.name}</h1>
           <p className="mt-2 text-sm text-slate-600">
-            Online ordering is temporarily paused. Please visit or call the shop directly at{" "}
-            <strong>{shop.phone}</strong>.
+            {unavailableReason === "expired"
+              ? "Online ordering is temporarily unavailable while the shop plan is being renewed."
+              : "Online ordering is temporarily paused by the shop."}{" "}
+            Please visit or call the shop directly at <strong>{shop.phone}</strong>.
           </p>
         </div>
       </div>

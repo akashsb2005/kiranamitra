@@ -247,7 +247,7 @@ begin
     set udhaar_balance = v_new_balance,
         updated_at = now()
     where id = v_order.customer_id and shop_id = p_shop_id;
-
+ 
     insert into public.udhaar_ledger_entries (
       shop_id, customer_id, entry_type, amount, balance_after,
       payment_mode, bill_id, order_id, note, created_by
