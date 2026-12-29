@@ -62,7 +62,8 @@ export const publicOrderSchema = z.object({
   customer_phone: indianPhoneSchema,
   fulfillment_type: z.enum(["pickup", "delivery"]).default("pickup"),
   delivery_address: z.string().trim().max(300).optional().or(z.literal("")),
-  payment_method: z.enum(["upi", "cash"]),
+  payment_method: z.enum(["upi", "cash", "udhaar"]),
+  customer_email: z.string().trim().email("Enter a valid email").max(160).optional().or(z.literal("")),
   note: z.string().trim().max(250).optional().or(z.literal("")),
   website: z.string().max(0).optional(), // Honeypot anti-bot field
   items: z

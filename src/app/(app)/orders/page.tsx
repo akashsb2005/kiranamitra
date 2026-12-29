@@ -10,7 +10,7 @@ export default async function OrdersPage() {
   const supabase = await createServerSupabaseClient();
   const { data: orders } = await supabase
     .from("orders")
-    .select("*, order_items(*)")
+    .select("*, order_items(*), customer:customers(id, username, udhaar_balance)")
     .eq("shop_id", ctx.shop.id)
     .order("created_at", { ascending: false })
     .limit(60);

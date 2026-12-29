@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { computeShopWritability, isEnvConfigured } from "@/lib/utils";
+import { getCustomerSessionFromCookies } from "@/lib/customer-auth";
 import { StorefrontClient } from "@/components/storefront/StorefrontClient";
 import type { PublicCatalogProduct, Shop } from "@/types/database";
 
@@ -23,7 +24,7 @@ export default async function PublicShopPage({
   const { data: shopData } = await admin
     .from("shops")
     .select(
-      "id, name, name_local, slug, phone, address, allow_pickup, allow_delivery, accept_public_orders, default_locale, theme_preset, theme_bg_url, is_active, subscription_status, trial_ends_at, current_period_end, grace_until"
+      "id, name, name_local, slug, phone, address, allow_pickup, allow_delivery, accept_public_orders, default_locale, gst_inclusive, theme_preset, theme_bg_url, is_active, subscription_status, trial_ends_at, current_period_end, grace_until"
     )
     .eq("slug", shopSlug.toLowerCase())
     .eq("is_active", true)
@@ -43,6 +44,32 @@ export default async function PublicShopPage({
         .eq("shop_id", shop.id)
         .order("name", { ascending: true });
 
+  const session = await getCustomerSessionFromCookies(shop.slug);
+  let initialCustomer: {
+    id: string;
+    name: string;
+    phone: string;
+    username: string | null;
+    email: string | null;
+    address: string | null;
+    udhaar_balance: number;
+  } | null = null;
+
+  if (session && session.shopId === shop.id) {
+    const { data: cust } = await admin
+      .from("customers")
+      .select("id, name, phone, username, email, address, udhaar_balance")
+      .eq("id", session.customerId)
+      .eq("shop_id", shop.id)
+      .maybeSingle();
+    if (cust) {
+      initialCustomer = {
+        ...cust,
+        udhaar_balance: Number(cust.udhaar_balance ?? 0),
+      };
+    }
+  }
+
   return (
     <StorefrontClient
       shop={{
@@ -55,11 +82,13 @@ export default async function PublicShopPage({
         allow_delivery: shop.allow_delivery,
         accept_public_orders: shop.accept_public_orders,
         default_locale: shop.default_locale,
+        gst_inclusive: shop.gst_inclusive ?? true,
         theme_preset: shop.theme_preset,
         theme_bg_url: shop.theme_bg_url,
       }}
       products={(products ?? []) as PublicCatalogProduct[]}
       isUnavailable={isUnavailable}
+      initialCustomer={initialCustomer}
     />
   );
 }

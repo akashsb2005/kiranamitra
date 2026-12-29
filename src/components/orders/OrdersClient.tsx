@@ -6,8 +6,12 @@ import { createClient } from "@/lib/supabase/client";
 import { formatINR, formatQty } from "@/lib/money";
 import { buildOrderStatusMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/Button";
-import { ReceiptPrint, type PrintableReceiptData } from "@/components/billing/ReceiptPrint";
+import { DualBillModal, type DualBillData } from "@/components/orders/DualBillModal";
 import type { Order, OrderStatus, Shop } from "@/types/database";
+
+type OrderWithCustomer = Order & {
+  customer?: { id: string; username?: string | null; udhaar_balance?: number } | null;
+};
 
 function playChime() {
   try {
@@ -39,16 +43,16 @@ export function OrdersClient({
   shop: Shop;
   isOwner: boolean;
   isWritable: boolean;
-  initialOrders: Order[];
+  initialOrders: OrderWithCustomer[];
 }) {
   const shopId = shop.id;
   const shopName = shop.name;
   const shopSlug = shop.slug;
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [orders, setOrders] = useState<OrderWithCustomer[]>(initialOrders);
   const [liveBadge, setLiveBadge] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<PrintableReceiptData | null>(null);
+  const [dualBill, setDualBill] = useState<DualBillData | null>(null);
 
   function showToast(msg: string) {
     setToast(msg);
@@ -74,11 +78,11 @@ export function OrdersClient({
           const newId = (payload.new as { id: string }).id;
           const { data } = await supabase
             .from("orders")
-            .select("*, order_items(*)")
+            .select("*, order_items(*), customer:customers(id, username, udhaar_balance)")
             .eq("id", newId)
             .single();
           if (data) {
-            setOrders((prev) => [data as Order, ...prev.filter((o) => o.id !== newId)]);
+            setOrders((prev) => [data as OrderWithCustomer, ...prev.filter((o) => o.id !== newId)]);
             showToast(`New order: ${(data as Order).order_number}`);
           }
         }
@@ -156,7 +160,7 @@ export function OrdersClient({
     }
   }
 
-  async function handleGenerateBill(order: Order) {
+  async function handleGenerateBill(order: OrderWithCustomer) {
     setBusyId(order.id);
     try {
       const supabase = createClient();
@@ -173,7 +177,10 @@ export function OrdersClient({
         discount_amount: number;
         gst_total: number;
         total_amount: number;
+        cost_total?: number;
         profit_total: number;
+        previous_balance?: number;
+        new_balance?: number;
       };
 
       setOrders((prev) =>
@@ -182,14 +189,18 @@ export function OrdersClient({
             ? {
                 ...o,
                 bill_id: res.bill_id,
+                status: "completed",
                 gst_total: res.gst_total,
                 profit_total: res.profit_total,
+                customer: o.customer
+                  ? { ...o.customer, udhaar_balance: res.new_balance ?? o.customer.udhaar_balance }
+                  : o.customer,
               }
             : o
         )
       );
 
-      // Load full bill items for accurate GST receipt
+      // Load full bill items for BOTH Customer Bill & Private Owner Profit Bill
       const { data: fullBill } = await supabase
         .from("bills")
         .select("*, bill_items(*)")
@@ -197,46 +208,62 @@ export function OrdersClient({
         .single();
 
       if (fullBill) {
-        setReceipt({
+        setDualBill({
           shopName: shop.name,
           shopAddress: shop.address,
           shopPhone: shop.phone,
           gstin: shop.gstin,
           footer: shop.receipt_footer,
           billNumber: fullBill.bill_number,
+          orderNumber: order.order_number,
           billedAt: fullBill.billed_at,
           paymentMethod: fullBill.payment_method,
+          paymentStatus: fullBill.payment_status,
+          customerName: order.customer_name,
+          customerPhone: order.customer_phone,
+          customerUsername: order.customer?.username ?? null,
           subtotal: Number(fullBill.subtotal),
           discountAmount: Number(fullBill.discount_amount),
           gstTotal: Number(fullBill.gst_total ?? 0),
-          gstInclusive: shop.gst_inclusive ?? true,
           totalAmount: Number(fullBill.total_amount),
-          paidAmount: Number(fullBill.paid_amount),
-          udhaarAmount: Number(fullBill.udhaar_amount),
-          customerName: order.customer_name,
-          customerPhone: order.customer_phone,
+          costTotal: Number(fullBill.cost_total ?? res.cost_total ?? 0),
+          profitTotal: Number(fullBill.profit_total ?? res.profit_total ?? 0),
+          paidAmount: Number(fullBill.paid_amount ?? 0),
+          udhaarAmount: Number(fullBill.udhaar_amount ?? 0),
+          previousBalance: Number(fullBill.previous_balance ?? res.previous_balance ?? 0),
+          newBalance: Number(fullBill.new_balance ?? res.new_balance ?? 0),
           items: (fullBill.bill_items ?? []).map(
             (i: {
               product_name_snapshot: string;
               qty: number;
               unit_snapshot: string;
               unit_sell_price: number;
+              unit_buy_price: number;
               gst_rate?: number;
               gst_amount?: number;
               line_total: number;
+              line_cost: number;
+              profit_amount?: number;
             }) => ({
               name: i.product_name_snapshot,
               qty: Number(i.qty),
               unit: i.unit_snapshot,
-              unitPrice: Number(i.unit_sell_price),
+              unitSellPrice: Number(i.unit_sell_price),
+              unitBuyPrice: Number(i.unit_buy_price),
               gstRate: Number(i.gst_rate ?? 0),
               gstAmount: Number(i.gst_amount ?? 0),
               lineTotal: Number(i.line_total),
+              lineCost: Number(i.line_cost ?? 0),
+              profitAmount: Number(i.profit_amount ?? 0),
             })
           ),
         });
       }
-      showToast(`GST Bill ${res.bill_number} ready!`);
+      showToast(
+        order.payment_method === "udhaar"
+          ? `Order completed · Ledger updated & Dual Bills ${res.bill_number} ready!`
+          : `Order completed · Dual Bills ${res.bill_number} ready!`
+      );
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Could not generate bill");
     } finally {
@@ -299,19 +326,30 @@ export function OrdersClient({
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                         order.payment_status === "paid"
                           ? "bg-emerald-100 text-emerald-800"
+                          : order.payment_method === "udhaar"
+                          ? "bg-violet-100 text-violet-900"
                           : "bg-amber-100 text-amber-900"
                       }`}
                     >
-                      {order.payment_method} · {order.payment_status}
+                      {order.payment_method === "udhaar" ? "PAY LATER (UDHAAR)" : order.payment_method} · {order.payment_status}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-600">
-                    {order.customer_name} ·{" "}
+                    {order.customer_name}
+                    {order.customer?.username && (
+                      <span className="font-bold text-teal-700"> (@{order.customer.username})</span>
+                    )}{" "}
+                    ·{" "}
                     <a href={`tel:${order.customer_phone}`} className="inline-flex items-center gap-0.5 text-teal-700 font-semibold">
                       <Phone className="h-3 w-3" /> {order.customer_phone}
                     </a>
                     {" · "}
                     <span className="capitalize">{order.fulfillment_type}</span>
+                    {Number(order.customer?.udhaar_balance ?? 0) > 0 && (
+                      <span className="ml-1.5 font-bold text-rose-600">
+                        · Due: {formatINR(Number(order.customer?.udhaar_balance ?? 0))}
+                      </span>
+                    )}
                   </p>
                 </div>
                 <span className="text-base font-extrabold text-teal-800 shrink-0">
@@ -346,12 +384,12 @@ export function OrdersClient({
                 {order.status !== "rejected" && order.status !== "cancelled" && (
                   <Button
                     size="sm"
-                    variant="outline"
+                    variant={order.bill_id ? "outline" : "primary"}
                     disabled={!isWritable || busyId === order.id}
                     onClick={() => handleGenerateBill(order)}
                   >
-                    <Receipt className="h-3.5 w-3.5 text-teal-700" />
-                    {order.bill_id ? "View GST Bill" : "Generate GST Bill"}
+                    <Receipt className="h-3.5 w-3.5" />
+                    {order.bill_id ? "View Dual Bills" : "Complete & Generate Bills"}
                   </Button>
                 )}
                 {order.payment_status !== "paid" &&
@@ -404,9 +442,9 @@ export function OrdersClient({
                     size="sm"
                     variant="outline"
                     disabled={!isWritable || busyId === order.id}
-                    onClick={() => handleStatus(order, "completed")}
+                    onClick={() => handleGenerateBill(order)}
                   >
-                    Complete
+                    Complete &amp; Bill
                   </Button>
                 )}
 
@@ -437,7 +475,13 @@ export function OrdersClient({
           ))}
         </div>
       )}
-      {receipt && <ReceiptPrint receipt={receipt} onClose={() => setReceipt(null)} />}
+      {dualBill && (
+        <DualBillModal
+          bill={dualBill}
+          isOwner={isOwner}
+          onClose={() => setDualBill(null)}
+        />
+      )}
     </div>
   );
 }

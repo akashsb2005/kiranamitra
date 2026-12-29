@@ -3,6 +3,7 @@ import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { publicOrderSchema } from "@/lib/validation/phase2-to-5";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getPaymentProvider } from "@/lib/payments";
+import { getCustomerSessionFromCookies } from "@/lib/customer-auth";
 
 export async function POST(
   request: Request,
@@ -35,6 +36,19 @@ export async function POST(
       );
     }
 
+    // Require registered signed-in customer session for Pay Later (Udhaar Ledger)
+    const customerSession = await getCustomerSessionFromCookies(slug);
+    if (parsed.data.payment_method === "udhaar" && !customerSession) {
+      return NextResponse.json(
+        {
+          error:
+            "Please register or sign in to your Customer Account first to use Pay Later (Udhaar Ledger).",
+          requires_auth: true,
+        },
+        { status: 401 }
+      );
+    }
+
     // Per-phone limit (max 6 orders per 10 minutes per shop)
     const phoneLimit = await checkRateLimit(
       `order:phone:${slug}:${parsed.data.customer_phone}`,
@@ -59,6 +73,8 @@ export async function POST(
       p_payment_method: parsed.data.payment_method,
       p_items: parsed.data.items,
       p_note: parsed.data.note || null,
+      p_customer_id: customerSession?.customerId || null,
+      p_customer_email: parsed.data.customer_email || null,
     });
 
     if (error) {
@@ -74,31 +90,46 @@ export async function POST(
     const order = data as {
       order_id: string;
       order_number: string;
+      customer_id?: string | null;
+      customer_username?: string | null;
+      previous_balance?: number;
+      subtotal?: number;
+      gst_total?: number;
       total_amount: number;
       payment_status: string;
-      payment_method: "upi" | "cash";
+      payment_method: "upi" | "cash" | "udhaar";
       upi_id?: string | null;
       upi_payee_name?: string | null;
     };
 
-    const provider = getPaymentProvider(
-      order.payment_method === "upi" ? "manual_upi" : "cash"
-    );
-    const payment = provider.initiate({
-      orderNumber: order.order_number,
-      amount: Number(order.total_amount),
-      shopName: order.upi_payee_name || slug,
-      upiId: order.upi_id,
-      upiPayeeName: order.upi_payee_name,
-    });
+    const payment =
+      order.payment_method === "udhaar"
+        ? {
+            provider: "udhaar",
+            method: "udhaar" as const,
+            autoVerifiable: false,
+            isPaid: false,
+            note: "Pay Later selected — this bill will be added to your Udhaar Ledger when the shop completes your order.",
+          }
+        : getPaymentProvider(order.payment_method === "upi" ? "manual_upi" : "cash").initiate({
+            orderNumber: order.order_number,
+            amount: Number(order.total_amount),
+            shopName: order.upi_payee_name || slug,
+            upiId: order.upi_id,
+            upiPayeeName: order.upi_payee_name,
+          });
 
     return NextResponse.json({
       ok: true,
       order: {
         order_id: order.order_id,
         order_number: order.order_number,
-        total_amount: order.total_amount,
-        payment_status: order.payment_status, // Always 'unpaid' until owner confirms
+        customer_username: order.customer_username ?? null,
+        previous_balance: Number(order.previous_balance ?? 0),
+        subtotal: Number(order.subtotal ?? order.total_amount),
+        gst_total: Number(order.gst_total ?? 0),
+        total_amount: Number(order.total_amount),
+        payment_status: order.payment_status,
         payment_method: order.payment_method,
       },
       payment,
@@ -110,4 +141,3 @@ export async function POST(
     );
   }
 }
-

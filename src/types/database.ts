@@ -190,7 +190,7 @@ export interface ActiveShopContext {
 }
 
 export type PaymentMethod = "cash" | "upi" | "udhaar" | "split";
-export type OrderPaymentMethod = "upi" | "cash";
+export type OrderPaymentMethod = "upi" | "cash" | "udhaar";
 export type PaymentStatus = "unpaid" | "awaiting_verification" | "partial" | "paid" | "refunded";
 export type OrderStatus = "pending" | "accepted" | "ready" | "completed" | "rejected" | "cancelled";
 export type FulfillmentType = "pickup" | "delivery";
@@ -206,6 +206,9 @@ export interface Customer {
   shop_id: string;
   name: string;
   phone: string;
+  username?: string | null;
+  email?: string | null;
+  registered_at?: string | null;
   address: string | null;
   notes: string | null;
   credit_limit: number | null;
@@ -230,6 +233,8 @@ export interface Bill {
   total_amount: number;
   paid_amount: number;
   udhaar_amount: number;
+  previous_balance?: number;
+  new_balance?: number;
   cost_total: number;
   profit_total?: number;
   status: BillStatus;
@@ -345,6 +350,7 @@ export interface PublicCatalogProduct {
   unit: ProductUnit;
   allow_loose_weight: boolean;
   sell_price: number;
+  gst_rate?: number;
   mrp: number | null;
   image_url: string | null;
   in_stock: boolean;

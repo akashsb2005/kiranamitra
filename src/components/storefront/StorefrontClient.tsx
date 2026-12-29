@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Minus, Plus, ShoppingBag, Store } from "lucide-react";
-import { calcLineTotal, formatINR, formatQty, roundMoney, roundQty } from "@/lib/money";
+import Link from "next/link";
+import { BookOpen, Minus, Plus, ShoppingBag, Store, User } from "lucide-react";
+import { calcGstProfit, formatINR, formatQty, roundMoney, roundQty } from "@/lib/money";
 import { generateIdempotencyKey } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -24,26 +25,40 @@ interface PublicShopInfo {
   allow_delivery: boolean;
   accept_public_orders: boolean;
   default_locale: "en" | "kn";
+  gst_inclusive?: boolean;
   theme_preset?: string | null;
   theme_bg_url?: string | null;
+}
+
+interface SignedInCustomer {
+  id: string;
+  name: string;
+  phone: string;
+  username: string | null;
+  email: string | null;
+  address: string | null;
+  udhaar_balance: number;
 }
 
 export function StorefrontClient({
   shop,
   products,
   isUnavailable,
+  initialCustomer = null,
 }: {
   shop: PublicShopInfo;
   products: PublicCatalogProduct[];
   isUnavailable: boolean;
+  initialCustomer?: SignedInCustomer | null;
 }) {
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<Record<string, number>>({});
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerName, setCustomerName] = useState(initialCustomer?.name ?? "");
+  const [customerPhone, setCustomerPhone] = useState(initialCustomer?.phone ?? "");
+  const [customerEmail, setCustomerEmail] = useState(initialCustomer?.email ?? "");
   const [fulfillment, setFulfillment] = useState<"pickup" | "delivery">("pickup");
-  const [address, setAddress] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash">("upi");
+  const [address, setAddress] = useState(initialCustomer?.address ?? "");
+  const [paymentMethod, setPaymentMethod] = useState<"upi" | "cash" | "udhaar">("upi");
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -84,16 +99,32 @@ export function StorefrontClient({
       .filter(Boolean) as Array<{ product: PublicCatalogProduct; qty: number }>;
   }, [cart, products]);
 
-  const totalAmount = useMemo(
-    () =>
-      roundMoney(
-        cartItems.reduce(
-          (s, i) => s + calcLineTotal(i.qty, Number(i.product.sell_price)),
-          0
-        )
-      ),
-    [cartItems]
-  );
+  const gstInclusive = shop.gst_inclusive ?? true;
+
+  const billPreview = useMemo(() => {
+    let taxableTotal = 0;
+    let gstTotal = 0;
+    let grandTotal = 0;
+    for (const i of cartItems) {
+      const calc = calcGstProfit(
+        i.qty,
+        Number(i.product.sell_price),
+        0,
+        Number(i.product.gst_rate ?? 0),
+        gstInclusive
+      );
+      taxableTotal += calc.taxableAmount;
+      gstTotal += calc.gstAmount;
+      grandTotal += calc.lineTotal;
+    }
+    return {
+      taxableTotal: roundMoney(taxableTotal),
+      gstTotal: roundMoney(gstTotal),
+      grandTotal: roundMoney(grandTotal),
+    };
+  }, [cartItems, gstInclusive]);
+
+  const totalAmount = billPreview.grandTotal;
 
   function updateQty(product: PublicCatalogProduct, delta: number) {
     setCart((prev) => {
@@ -111,6 +142,12 @@ export function StorefrontClient({
       setError("Add at least one item to your cart.");
       return;
     }
+    if (paymentMethod === "udhaar" && !initialCustomer) {
+      setError(
+        "Please register or sign in to your Customer Account first to use Pay Later (Udhaar Ledger)."
+      );
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -118,7 +155,13 @@ export function StorefrontClient({
         name: i.product.name,
         unit: i.product.unit,
         qty: i.qty,
-        line_total: calcLineTotal(i.qty, Number(i.product.sell_price)),
+        line_total: calcGstProfit(
+          i.qty,
+          Number(i.product.sell_price),
+          0,
+          Number(i.product.gst_rate ?? 0),
+          gstInclusive
+        ).lineTotal,
       }));
 
       const res = await fetch(`/api/public/shops/${shop.slug}/orders`, {
@@ -128,6 +171,7 @@ export function StorefrontClient({
           client_request_id: generateIdempotencyKey(),
           customer_name: customerName.trim(),
           customer_phone: customerPhone.trim(),
+          customer_email: customerEmail.trim(),
           fulfillment_type: fulfillment,
           delivery_address: fulfillment === "delivery" ? address.trim() : "",
           payment_method: paymentMethod,
@@ -246,15 +290,26 @@ export function StorefrontClient({
             </div>
           </div>
 
-          {itemCount > 0 && (
-            <a
-              href="#checkout"
-              className="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-3 py-1.5 text-xs font-extrabold text-white shadow-sm shrink-0 active:scale-95 transition tabular-nums"
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href={`/s/${shop.slug}/account`}
+              className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-800 shadow-xs hover:border-teal-300 active:scale-95 transition"
             >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              <span>{itemCount}</span>
-            </a>
-          )}
+              <User className="h-3.5 w-3.5 text-teal-700" />
+              <span className="max-w-[96px] truncate">
+                {initialCustomer?.username ? `@${initialCustomer.username}` : "My Account"}
+              </span>
+            </Link>
+            {itemCount > 0 && (
+              <a
+                href="#checkout"
+                className="inline-flex items-center gap-1.5 rounded-full bg-teal-700 px-3 py-1.5 text-xs font-extrabold text-white shadow-sm shrink-0 active:scale-95 transition tabular-nums"
+              >
+                <ShoppingBag className="h-3.5 w-3.5" />
+                <span>{itemCount}</span>
+              </a>
+            )}
+          </div>
         </div>
       </header>
 
@@ -378,6 +433,52 @@ export function StorefrontClient({
               </p>
             )}
 
+            {/* Live Auto-Generated Bill & GST Preview */}
+            <div className="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 space-y-1.5 text-xs tabular-nums">
+              <div className="flex justify-between text-slate-600">
+                <span>Items Subtotal (before GST)</span>
+                <span>{formatINR(billPreview.taxableTotal)}</span>
+              </div>
+              <div className="flex justify-between text-slate-600">
+                <span>GST (Tax)</span>
+                <span>{formatINR(billPreview.gstTotal)}</span>
+              </div>
+              <div className="flex justify-between font-extrabold text-slate-900 text-sm border-t border-slate-200 pt-1.5">
+                <span>Order Bill Total</span>
+                <span>{formatINR(billPreview.grandTotal)}</span>
+              </div>
+              {initialCustomer && Number(initialCustomer.udhaar_balance) > 0 && (
+                <div className="flex justify-between text-amber-800 pt-1">
+                  <span>Previous Pending Balance</span>
+                  <span className="font-bold">
+                    {formatINR(Number(initialCustomer.udhaar_balance))}
+                  </span>
+                </div>
+              )}
+              {initialCustomer && paymentMethod === "udhaar" && (
+                <div className="flex justify-between text-rose-700 font-extrabold">
+                  <span>Balance After This Order</span>
+                  <span>
+                    {formatINR(Number(initialCustomer.udhaar_balance) + billPreview.grandTotal)}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {!initialCustomer && (
+              <div className="rounded-2xl border border-teal-200 bg-teal-50/80 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-teal-900">
+                  First time ordering? Create your Customer Account to get a unique username &amp; track bills.
+                </span>
+                <Link
+                  href={`/s/${shop.slug}/account`}
+                  className="shrink-0 rounded-xl bg-teal-700 px-3 py-1.5 font-extrabold text-white"
+                >
+                  Register / Sign In
+                </Link>
+              </div>
+            )}
+
             <div className="grid gap-3 sm:grid-cols-2">
               <Input
                 label="Your Name"
@@ -395,6 +496,14 @@ export function StorefrontClient({
                 placeholder="9845012345"
               />
             </div>
+
+            <Input
+              label="Email ID (optional)"
+              type="email"
+              value={customerEmail}
+              onChange={(e) => setCustomerEmail(e.target.value)}
+              placeholder="suresh@example.com"
+            />
 
             {shop.allow_delivery && (
               <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1">
@@ -432,29 +541,55 @@ export function StorefrontClient({
               />
             )}
 
-            <div className="grid grid-cols-2 rounded-2xl bg-slate-100 p-1">
-              <button
-                type="button"
-                onClick={() => setPaymentMethod("upi")}
-                className={`rounded-xl py-2.5 text-xs font-extrabold transition cursor-pointer ${
-                  paymentMethod === "upi"
-                    ? "bg-white text-teal-800 shadow-sm"
-                    : "text-slate-500"
-                }`}
-              >
-                UPI (Pay after order)
-              </button>
-              <button
-                type="button"
-                onClick={() => setPaymentMethod("cash")}
-                className={`rounded-xl py-2.5 text-xs font-extrabold transition cursor-pointer ${
-                  paymentMethod === "cash"
-                    ? "bg-white text-teal-800 shadow-sm"
-                    : "text-slate-500"
-                }`}
-              >
-                Cash
-              </button>
+            <div className="space-y-2">
+              <p className="text-xs font-bold tracking-wide text-slate-700">
+                Choose Payment Option
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("upi")}
+                  className={`rounded-2xl py-2.5 px-3 text-xs font-extrabold border transition cursor-pointer ${
+                    paymentMethod === "upi"
+                      ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  Pay Now · UPI
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("cash")}
+                  className={`rounded-2xl py-2.5 px-3 text-xs font-extrabold border transition cursor-pointer ${
+                    paymentMethod === "cash"
+                      ? "bg-teal-700 text-white border-teal-700 shadow-sm"
+                      : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+                  }`}
+                >
+                  Pay Now · Cash in Shop
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPaymentMethod("udhaar")}
+                  className={`inline-flex items-center justify-center gap-1 rounded-2xl py-2.5 px-3 text-xs font-extrabold border transition cursor-pointer ${
+                    paymentMethod === "udhaar"
+                      ? "bg-violet-700 text-white border-violet-700 shadow-sm"
+                      : "bg-white border-violet-200 text-violet-800 hover:bg-violet-50"
+                  }`}
+                >
+                  <BookOpen className="h-3.5 w-3.5" />
+                  Pay Later · Ledger
+                </button>
+              </div>
+              {paymentMethod === "udhaar" && !initialCustomer && (
+                <p className="rounded-xl bg-violet-50 border border-violet-200 px-3 py-2 text-[11px] font-semibold text-violet-900">
+                  Register or sign in first via{" "}
+                  <Link href={`/s/${shop.slug}/account`} className="underline font-extrabold">
+                    My Account
+                  </Link>{" "}
+                  to put this bill on your Udhaar Ledger.
+                </p>
+              )}
             </div>
 
             <Input
