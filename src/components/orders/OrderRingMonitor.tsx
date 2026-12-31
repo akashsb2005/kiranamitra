@@ -214,6 +214,64 @@ export function OrderRingMonitor({ shopId }: { shopId: string }) {
     [ensureAudioCtx, soundEnabled, stopRinging]
   );
 
+  const registerNativeFcmPush = useCallback(async (): Promise<boolean> => {
+    try {
+      const cap = (
+        window as unknown as {
+          Capacitor?: {
+            isNativePlatform?: () => boolean;
+            getPlatform?: () => string;
+            Plugins?: {
+              PushNotifications?: {
+                checkPermissions: () => Promise<{ receive: string }>;
+                requestPermissions: () => Promise<{ receive: string }>;
+                register: () => Promise<void>;
+                addListener: (
+                  event: string,
+                  cb: (data: { value?: string; notification?: { data?: { url?: string } } }) => void
+                ) => Promise<{ remove: () => void }>;
+              };
+            };
+          };
+        }
+      ).Capacitor;
+
+      if (!cap?.isNativePlatform?.() || !cap.Plugins?.PushNotifications) {
+        return false;
+      }
+
+      const push = cap.Plugins.PushNotifications;
+      let perm = await push.checkPermissions();
+      if (perm.receive !== "granted") {
+        perm = await push.requestPermissions();
+      }
+      if (perm.receive !== "granted") return false;
+
+      await push.addListener("registration", async (token) => {
+        if (!token.value) return;
+        await fetch("/api/push/native", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            shop_id: shopId,
+            token: token.value,
+            platform: cap.getPlatform?.() === "ios" ? "ios" : "android",
+          }),
+        }).catch(() => {});
+      });
+
+      await push.addListener("pushNotificationActionPerformed", (action) => {
+        const url = action.notification?.data?.url || "/orders";
+        router.push(url);
+      });
+
+      await push.register();
+      return true;
+    } catch {
+      return false;
+    }
+  }, [router, shopId]);
+
   const registerWebPush = useCallback(async (): Promise<boolean> => {
     const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
     if (!vapidKey || !("serviceWorker" in navigator) || !("PushManager" in window)) {
@@ -274,10 +332,13 @@ export function OrderRingMonitor({ shopId }: { shopId: string }) {
     localStorage.setItem("kirana_notif_prompted", "1");
 
     if (result === "granted") {
-      const pushed = await registerWebPush();
+      const [webOk, nativeOk] = await Promise.all([
+        registerWebPush(),
+        registerNativeFcmPush(),
+      ]);
       setStatusMsg(
-        pushed
-          ? "Notifications & Order Ring enabled! Phone will ring on orders, payments & alerts even when closed."
+        webOk || nativeOk
+          ? "Notifications & Order Ring enabled! Your phone will ring on orders even when the app is closed."
           : "Notifications & Order Ring allowed in your phone settings!"
       );
     } else if (result === "denied") {
@@ -285,7 +346,7 @@ export function OrderRingMonitor({ shopId }: { shopId: string }) {
         "Notifications were blocked. Open Phone Settings → Apps / Browser → Site Settings → Notifications → Allow KiranaMitra."
       );
     }
-  }, [ensureAudioCtx, registerWebPush]);
+  }, [ensureAudioCtx, registerNativeFcmPush, registerWebPush]);
 
   // Prompt owner right after login on first visit if permission isn't granted yet
   useEffect(() => {
@@ -303,7 +364,10 @@ export function OrderRingMonitor({ shopId }: { shopId: string }) {
 
     if (current === "granted") {
       registerWebPush().catch(() => {});
+      registerNativeFcmPush().catch(() => {});
     } else if (current === "default") {
+      // Also auto-trigger native Android APK FCM registration if inside Capacitor
+      registerNativeFcmPush().catch(() => {});
       const snoozed = sessionStorage.getItem("kirana_notif_snoozed") === "1";
       if (!snoozed) {
         setShowPromptModal(true);
@@ -316,7 +380,7 @@ export function OrderRingMonitor({ shopId }: { shopId: string }) {
     };
     window.addEventListener("pointerdown", unlock, { passive: true });
     return () => window.removeEventListener("pointerdown", unlock);
-  }, [ensureAudioCtx, registerWebPush]);
+  }, [ensureAudioCtx, registerNativeFcmPush, registerWebPush]);
 
   // Real-time listeners for EVERY important shop notification:
   // 1) New QR Orders   2) UPI Payment Screenshots   3) Order Paid   4) Udhaar Payments   5) All App Alerts

@@ -32,6 +32,17 @@ jobs:
       - name: Install Capacitor dependencies
         run: npm ci || npm install
 
+      - name: Configure optional Firebase google-services.json (for closed-app push)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            echo "Firebase google-services.json configured for closed-app FCM push!"
+          else
+            echo "FIREBASE_GOOGLE_SERVICES_JSON not set — skipping native FCM config (APK still builds cleanly)."
+          fi
+
       - name: Sync Capacitor Android project
         run: npx cap sync android
 
