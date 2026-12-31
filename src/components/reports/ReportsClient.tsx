@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -9,12 +9,52 @@ import {
   Download,
   FileSpreadsheet,
   IndianRupee,
+  MessageCircle,
+  Search,
+  Share2,
   TrendingUp,
 } from "lucide-react";
 import { formatINR, formatQty } from "@/lib/money";
 import { daysUntilExpiry } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import type { Bill, Customer, ExportRecord, Order, Product, StockBatch } from "@/types/database";
+
+export interface ReportCustomerRef {
+  id: string;
+  name: string;
+  phone: string | null;
+  username?: string | null;
+  udhaar_balance?: number;
+}
+
+export type ReportBillRow = Bill & { customer?: ReportCustomerRef | ReportCustomerRef[] | null };
+export type ReportOrderRow = Order & { customer?: ReportCustomerRef | ReportCustomerRef[] | null };
+
+export interface CustomerReportRow {
+  key: string;
+  name: string;
+  phone: string | null;
+  username: string | null;
+  bills_count: number;
+  orders_count: number;
+  total_sales: number;
+  total_paid: number;
+  total_gst: number;
+  total_profit: number;
+  udhaar_due: number;
+  last_activity_at: string | null;
+}
+
+export interface StockMovementLogRow {
+  id: string;
+  product_name: string;
+  unit: string;
+  movement_type: string;
+  qty_change: number;
+  stock_after: number;
+  note: string | null;
+  created_at: string;
+}
 
 export interface StockDiffRow {
   product_id: string;
@@ -30,6 +70,7 @@ export interface StockDiffRow {
 
 interface ReportsClientProps {
   shopId: string;
+  shopName?: string;
   isOwner: boolean;
   fromValue: string;
   toValue: string;
@@ -46,9 +87,12 @@ interface ReportsClientProps {
     totalUdhaarDue: number;
     dueCustomersCount: number;
     lowStockCount: number;
+    lossBillsCount?: number;
   };
-  bills: Bill[];
-  orders: Order[];
+  bills: ReportBillRow[];
+  orders: ReportOrderRow[];
+  customerBreakdown?: CustomerReportRow[];
+  movementLogs?: StockMovementLogRow[];
   stockDiffs: StockDiffRow[];
   lowStockItems: Product[];
   expiringBatches: StockBatch[];
@@ -63,12 +107,15 @@ function toDatetimeLocal(d: Date): string {
 
 export function ReportsClient({
   shopId,
+  shopName = "KiranaMitra",
   isOwner,
   fromValue,
   toValue,
   summary,
   bills,
   orders,
+  customerBreakdown = [],
+  movementLogs = [],
   stockDiffs,
   lowStockItems,
   expiringBatches,
@@ -77,10 +124,26 @@ export function ReportsClient({
   const router = useRouter();
   const [from, setFrom] = useState(fromValue);
   const [to, setTo] = useState(toValue);
-  const [tab, setTab] = useState<"bills" | "orders" | "stock" | "alerts">("bills");
+  const [tab, setTab] = useState<"customers" | "bills" | "orders" | "stock" | "log" | "alerts">("customers");
+  const [customerQuery, setCustomerQuery] = useState("");
   const [exporting, setExporting] = useState(false);
   const [exportsList, setExportsList] = useState<ExportRecord[]>(initialExports);
   const [toast, setToast] = useState<string | null>(null);
+
+  const filteredCustomers = useMemo(() => {
+    const q = customerQuery.trim().toLowerCase();
+    if (!q) return customerBreakdown;
+    return customerBreakdown.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.phone?.toLowerCase().includes(q) ?? false) ||
+        (c.username?.toLowerCase().includes(q) ?? false)
+    );
+  }, [customerBreakdown, customerQuery]);
+
+  const referText = encodeURIComponent(
+    `Hi! I'm using KiranaMitra for ${shopName} — super fast billing, QR & phone orders, automatic stock updates, Udhaar ledger & daily profit reports. Try it here: https://kiranamitra-omega.vercel.app/login?mode=signup`
+  );
 
   function showToast(msg: string) {
     setToast(msg);
@@ -292,14 +355,26 @@ export function ReportsClient({
         </div>
       </div>
 
+      {/* Loss-Protection Alert */}
+      {isOwner && (summary.lossBillsCount ?? 0) > 0 && (
+        <div className="rounded-2xl border-2 border-rose-300 bg-rose-50 px-4 py-3 flex items-center gap-2.5 text-xs font-bold text-rose-800">
+          <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+          <span>
+            Loss Alert: {summary.lossBillsCount} bill(s) in this date range sold below cost price. Check the Bills tab below to review and update selling prices!
+          </span>
+        </div>
+      )}
+
       {/* Detailed Tabs */}
       <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
         <div className="flex border-b border-slate-200 overflow-x-auto">
           {(
             [
+              ["customers", `Customers (${customerBreakdown.length})`],
               ["bills", `Bills (${bills.length})`],
-              ["orders", `QR Orders (${orders.length})`],
+              ["orders", `Orders (${orders.length})`],
               ["stock", `Stock Diff (${stockDiffs.length})`],
+              ["log", `Stock Log (${movementLogs.length})`],
               ["alerts", `Low & Expiry (${lowStockItems.length + expiringBatches.length})`],
             ] as const
           ).map(([key, label]) => (
@@ -319,12 +394,83 @@ export function ReportsClient({
         </div>
 
         <div className="overflow-x-auto">
+          {tab === "customers" && (
+            <div className="space-y-3 p-3">
+              <div className="relative max-w-sm">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <input
+                  value={customerQuery}
+                  onChange={(e) => setCustomerQuery(e.target.value)}
+                  placeholder="Search customer name, phone or @username..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs min-h-[38px]"
+                />
+              </div>
+              <table className="w-full text-left text-xs tabular-nums">
+                <thead className="bg-slate-50 text-slate-600 border-b border-slate-100">
+                  <tr>
+                    <th className="px-3 py-2.5">Customer</th>
+                    <th className="px-3 py-2.5">Orders / Bills</th>
+                    <th className="px-3 py-2.5">Sales</th>
+                    <th className="px-3 py-2.5">Paid</th>
+                    <th className="px-3 py-2.5">Pending Due</th>
+                    {isOwner && <th className="px-3 py-2.5">Profit</th>}
+                    <th className="px-3 py-2.5">Last Updated</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredCustomers.length === 0 ? (
+                    <tr>
+                      <td colSpan={7} className="p-6 text-center text-slate-400">
+                        No customer transactions in this range.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredCustomers.map((c) => (
+                      <tr key={c.key}>
+                        <td className="px-3 py-2.5">
+                          <p className="font-bold text-slate-900">
+                            {c.name}
+                            {c.username && (
+                              <span className="ml-1 text-[10px] font-mono text-teal-700">
+                                @{c.username}
+                              </span>
+                            )}
+                          </p>
+                          {c.phone && <p className="text-[10px] text-slate-500">{c.phone}</p>}
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-600">
+                          {c.orders_count} ord · {c.bills_count} bill
+                        </td>
+                        <td className="px-3 py-2.5 font-bold">{formatINR(c.total_sales)}</td>
+                        <td className="px-3 py-2.5 text-emerald-700">{formatINR(c.total_paid)}</td>
+                        <td className={`px-3 py-2.5 font-bold ${c.udhaar_due > 0 ? "text-rose-600" : "text-slate-400"}`}>
+                          {formatINR(c.udhaar_due)}
+                        </td>
+                        {isOwner && (
+                          <td className={`px-3 py-2.5 font-extrabold ${c.total_profit < 0 ? "text-rose-600" : "text-emerald-700"}`}>
+                            {formatINR(c.total_profit)}
+                          </td>
+                        )}
+                        <td className="px-3 py-2.5 text-[11px] text-slate-500 whitespace-nowrap">
+                          {c.last_activity_at
+                            ? new Date(c.last_activity_at).toLocaleString("en-IN")
+                            : "—"}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
+
           {tab === "bills" && (
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-xs tabular-nums">
               <thead className="bg-slate-50 text-slate-600 border-b border-slate-100">
                 <tr>
                   <th className="px-3 py-2.5">Bill #</th>
-                  <th className="px-3 py-2.5">Date</th>
+                  <th className="px-3 py-2.5">Customer</th>
+                  <th className="px-3 py-2.5">Billed Time</th>
                   <th className="px-3 py-2.5">Mode</th>
                   <th className="px-3 py-2.5">GST</th>
                   <th className="px-3 py-2.5">Total</th>
@@ -334,28 +480,52 @@ export function ReportsClient({
               <tbody className="divide-y divide-slate-100">
                 {bills.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-6 text-center text-slate-400">
+                    <td colSpan={7} className="p-6 text-center text-slate-400">
                       No bills in this range.
                     </td>
                   </tr>
                 ) : (
                   bills.map((b) => {
+                    const c = Array.isArray(b.customer) ? b.customer[0] : b.customer;
                     const prof =
                       b.profit_total !== undefined && b.profit_total !== null
                         ? Number(b.profit_total)
                         : Number(b.total_amount) - Number(b.gst_total ?? 0) - Number(b.cost_total ?? 0);
+                    const isLoss = prof < -0.01 && b.status === "completed";
                     return (
-                      <tr key={b.id} className={b.status === "voided" ? "opacity-50 line-through" : ""}>
+                      <tr
+                        key={b.id}
+                        className={
+                          b.status === "voided"
+                            ? "opacity-50 line-through"
+                            : isLoss
+                            ? "bg-rose-50/70"
+                            : ""
+                        }
+                      >
                         <td className="px-3 py-2.5 font-bold">{b.bill_number}</td>
-                        <td className="px-3 py-2.5 text-slate-500">
+                        <td className="px-3 py-2.5">
+                          {c?.name ?? "Walk-in"}
+                          {c?.username && (
+                            <span className="ml-1 text-[10px] font-mono text-teal-700">
+                              @{c.username}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">
                           {new Date(b.billed_at).toLocaleString("en-IN")}
                         </td>
                         <td className="px-3 py-2.5 uppercase">{b.payment_method}</td>
                         <td className="px-3 py-2.5">{formatINR(Number(b.gst_total ?? 0))}</td>
                         <td className="px-3 py-2.5 font-bold">{formatINR(Number(b.total_amount))}</td>
                         {isOwner && (
-                          <td className="px-3 py-2.5 font-bold text-emerald-700">
+                          <td className={`px-3 py-2.5 font-extrabold ${isLoss ? "text-rose-600" : "text-emerald-700"}`}>
                             {formatINR(prof)}
+                            {isLoss && (
+                              <span className="ml-1 rounded bg-rose-200 px-1 py-0.5 text-[9px] font-extrabold text-rose-900">
+                                LOSS
+                              </span>
+                            )}
                           </td>
                         )}
                       </tr>
@@ -367,11 +537,13 @@ export function ReportsClient({
           )}
 
           {tab === "orders" && (
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-xs tabular-nums">
               <thead className="bg-slate-50 text-slate-600 border-b border-slate-100">
                 <tr>
                   <th className="px-3 py-2.5">Order #</th>
                   <th className="px-3 py-2.5">Customer</th>
+                  <th className="px-3 py-2.5">Ordered At</th>
+                  <th className="px-3 py-2.5">Updated At</th>
                   <th className="px-3 py-2.5">Status</th>
                   <th className="px-3 py-2.5">Payment</th>
                   <th className="px-3 py-2.5">Total</th>
@@ -381,18 +553,32 @@ export function ReportsClient({
               <tbody className="divide-y divide-slate-100">
                 {orders.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-6 text-center text-slate-400">
-                      No QR orders in this range.
+                    <td colSpan={8} className="p-6 text-center text-slate-400">
+                      No orders in this range.
                     </td>
                   </tr>
                 ) : (
                   orders.map((o) => (
                     <tr key={o.id}>
-                      <td className="px-3 py-2.5 font-bold">{o.order_number}</td>
-                      <td className="px-3 py-2.5">{o.customer_name}</td>
-                      <td className="px-3 py-2.5 uppercase">{o.status}</td>
+                      <td className="px-3 py-2.5">
+                        <p className="font-bold">{o.order_number}</p>
+                        <p className="text-[10px] uppercase text-slate-400">
+                          {o.order_source ?? "qr"}
+                        </p>
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <p className="font-semibold">{o.customer_name}</p>
+                        <p className="text-[10px] text-slate-500">{o.customer_phone}</p>
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">
+                        {new Date(o.created_at).toLocaleString("en-IN")}
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">
+                        {new Date(o.updated_at).toLocaleString("en-IN")}
+                      </td>
+                      <td className="px-3 py-2.5 uppercase font-semibold">{o.status}</td>
                       <td className="px-3 py-2.5 uppercase">
-                        {o.payment_method} · {o.payment_status}
+                        {o.payment_method} · {o.payment_status.replace(/_/g, " ")}
                       </td>
                       <td className="px-3 py-2.5 font-bold">{formatINR(Number(o.total_amount))}</td>
                       {isOwner && (
@@ -400,6 +586,54 @@ export function ReportsClient({
                           {formatINR(Number(o.profit_total ?? 0))}
                         </td>
                       )}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          )}
+
+          {tab === "log" && (
+            <table className="w-full text-left text-xs tabular-nums">
+              <thead className="bg-slate-50 text-slate-600 border-b border-slate-100">
+                <tr>
+                  <th className="px-3 py-2.5">Time</th>
+                  <th className="px-3 py-2.5">Product</th>
+                  <th className="px-3 py-2.5">Type</th>
+                  <th className="px-3 py-2.5">Change</th>
+                  <th className="px-3 py-2.5">Stock After</th>
+                  <th className="px-3 py-2.5">Ref / Note</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {movementLogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-6 text-center text-slate-400">
+                      No stock movements in this range.
+                    </td>
+                  </tr>
+                ) : (
+                  movementLogs.map((m) => (
+                    <tr key={m.id}>
+                      <td className="px-3 py-2.5 text-slate-500 whitespace-nowrap">
+                        {new Date(m.created_at).toLocaleString("en-IN")}
+                      </td>
+                      <td className="px-3 py-2.5 font-bold text-slate-900">{m.product_name}</td>
+                      <td className="px-3 py-2.5 uppercase text-[10px] font-bold text-slate-600">
+                        {m.movement_type.replace(/_/g, " ")}
+                      </td>
+                      <td
+                        className={`px-3 py-2.5 font-extrabold ${
+                          m.qty_change >= 0 ? "text-emerald-700" : "text-rose-600"
+                        }`}
+                      >
+                        {m.qty_change >= 0 ? "+" : ""}
+                        {formatQty(m.qty_change, m.unit)}
+                      </td>
+                      <td className="px-3 py-2.5 font-bold">
+                        {formatQty(m.stock_after, m.unit)}
+                      </td>
+                      <td className="px-3 py-2.5 text-slate-500">{m.note || "—"}</td>
                     </tr>
                   ))
                 )}
@@ -517,6 +751,30 @@ export function ReportsClient({
             ))}
           </div>
         )}
+      </section>
+      {/* Refer a Friend Shop Owner Card */}
+      <section className="card-hero rounded-3xl p-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+            <Share2 className="h-3.5 w-3.5" />
+            Love KiranaMitra? Share with Shop Friends
+          </p>
+          <h3 className="mt-1 text-base font-extrabold">
+            Help another kirana owner save time &amp; track every rupee of profit
+          </h3>
+          <p className="mt-0.5 text-xs text-teal-100/85">
+            Fast billing, QR &amp; phone orders, live stock updates, Udhaar ledger &amp; GST reports.
+          </p>
+        </div>
+        <a
+          href={`https://wa.me/?text=${referText}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="shrink-0 inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-extrabold text-teal-900 shadow-lg hover:bg-teal-50 active:scale-[0.97] transition-transform min-h-[48px]"
+        >
+          <MessageCircle className="h-4 w-4 text-emerald-600" />
+          Refer on WhatsApp
+        </a>
       </section>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Bell,
   CheckCircle2,
@@ -61,6 +62,7 @@ export function OrdersClient({
   products?: Product[];
   customers?: Customer[];
 }) {
+  const router = useRouter();
   const shopId = shop.id;
   const shopName = shop.name;
   const shopSlug = shop.slug;
@@ -304,9 +306,10 @@ export function OrdersClient({
       }
       showToast(
         order.payment_method === "udhaar"
-          ? `Order completed · Ledger updated & Dual Bills ${res.bill_number} ready!`
-          : `Order completed · Dual Bills ${res.bill_number} ready!`
+          ? `Order completed · Stock & Ledger updated · Dual Bills ${res.bill_number} ready!`
+          : `Order completed · Stock updated · Dual Bills ${res.bill_number} ready!`
       );
+      router.refresh();
     } catch (err) {
       showToast(err instanceof Error ? err.message : "Could not generate bill");
     } finally {

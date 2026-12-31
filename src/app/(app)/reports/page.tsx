@@ -1,8 +1,15 @@
 import { getActiveShopContext } from "@/lib/auth/context";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { roundMoney, roundQty } from "@/lib/money";
-import { ReportsClient, type StockDiffRow } from "@/components/reports/ReportsClient";
-import type { Bill, Customer, ExportRecord, Order, Product, StockBatch } from "@/types/database";
+import {
+  ReportsClient,
+  type CustomerReportRow,
+  type ReportBillRow,
+  type ReportOrderRow,
+  type StockDiffRow,
+  type StockMovementLogRow,
+} from "@/components/reports/ReportsClient";
+import type { Customer, ExportRecord, Product, StockBatch } from "@/types/database";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +56,7 @@ export default async function ReportsPage({
   ] = await Promise.all([
     supabase
       .from("bills")
-      .select("*")
+      .select("*, customer:customers(id, name, phone, username, udhaar_balance)")
       .eq("shop_id", shop.id)
       .gte("billed_at", fromIso)
       .lte("billed_at", toIso)
@@ -57,7 +64,7 @@ export default async function ReportsPage({
       .limit(500),
     supabase
       .from("orders")
-      .select("*")
+      .select("*, customer:customers(id, name, phone, username, udhaar_balance)")
       .eq("shop_id", shop.id)
       .gte("created_at", fromIso)
       .lte("created_at", toIso)
@@ -65,10 +72,12 @@ export default async function ReportsPage({
       .limit(500),
     supabase
       .from("stock_movements")
-      .select("product_id, movement_type, qty_change")
+      .select("id, product_id, movement_type, qty_change, stock_after, ref_type, note, created_at, product:products(name, unit)")
       .eq("shop_id", shop.id)
       .gte("created_at", fromIso)
-      .lte("created_at", toIso),
+      .lte("created_at", toIso)
+      .order("created_at", { ascending: false })
+      .limit(300),
     supabase
       .from("products")
       .select("*")
@@ -97,8 +106,8 @@ export default async function ReportsPage({
       .limit(20),
   ]);
 
-  const bills = (billsData ?? []) as Bill[];
-  const orders = (ordersData ?? []) as Order[];
+  const bills = (billsData ?? []) as ReportBillRow[];
+  const orders = (ordersData ?? []) as ReportOrderRow[];
   const products = (productsData ?? []) as Product[];
   const dueCustomers = (customersData ?? []) as Customer[];
   const expiringBatches = (batchesData ?? []) as StockBatch[];
@@ -107,16 +116,14 @@ export default async function ReportsPage({
   const sales = roundMoney(completedBills.reduce((s, b) => s + Number(b.total_amount), 0));
   const gstTotal = roundMoney(completedBills.reduce((s, b) => s + Number(b.gst_total ?? 0), 0));
   const costTotal = roundMoney(completedBills.reduce((s, b) => s + Number(b.cost_total ?? 0), 0));
-  const netProfit = roundMoney(
-    completedBills.reduce(
-      (s, b) =>
-        s +
-        (b.profit_total !== undefined && b.profit_total !== null
-          ? Number(b.profit_total)
-          : Number(b.total_amount) - Number(b.gst_total ?? 0) - Number(b.cost_total ?? 0)),
-      0
-    )
-  );
+  const billProfit = (b: ReportBillRow) =>
+    b.profit_total !== undefined && b.profit_total !== null
+      ? Number(b.profit_total)
+      : Number(b.total_amount) - Number(b.gst_total ?? 0) - Number(b.cost_total ?? 0);
+
+  const netProfit = roundMoney(completedBills.reduce((s, b) => s + billProfit(b), 0));
+  const lossBillsCount = completedBills.filter((b) => billProfit(b) < -0.01).length;
+
   const cashTotal = roundMoney(
     completedBills
       .filter((b) => b.payment_method === "cash")
@@ -137,7 +144,7 @@ export default async function ReportsPage({
     (p) => Number(p.stock_qty) <= Number(p.low_stock_level)
   );
 
-  // Stock difference aggregation in range
+  // Stock difference & detailed movement log
   const diffMap = new Map<string, StockDiffRow>();
   for (const p of products) {
     diffMap.set(p.id, {
@@ -152,21 +159,98 @@ export default async function ReportsPage({
       closing_stock: Number(p.stock_qty),
     });
   }
+
+  const movementLogs: StockMovementLogRow[] = [];
   for (const m of movementsData ?? []) {
+    const prodObj = Array.isArray(m.product) ? m.product[0] : m.product;
     const row = diffMap.get(m.product_id);
-    if (!row) continue;
     const q = Number(m.qty_change);
-    row.net_diff = roundQty(row.net_diff + q);
-    if (m.movement_type === "stock_in") row.stock_in = roundQty(row.stock_in + q);
-    else if (m.movement_type === "sale" || m.movement_type === "online_order")
-      row.sold = roundQty(row.sold + Math.abs(q));
-    else if (m.movement_type === "adjustment") row.adjusted = roundQty(row.adjusted + q);
-    else row.returned = roundQty(row.returned + q);
+    if (row) {
+      row.net_diff = roundQty(row.net_diff + q);
+      if (m.movement_type === "stock_in") row.stock_in = roundQty(row.stock_in + q);
+      else if (m.movement_type === "sale" || m.movement_type === "online_order")
+        row.sold = roundQty(row.sold + Math.abs(q));
+      else if (m.movement_type === "adjustment") row.adjusted = roundQty(row.adjusted + q);
+      else row.returned = roundQty(row.returned + q);
+    }
+    movementLogs.push({
+      id: m.id,
+      product_name: prodObj?.name ?? row?.name ?? "Product",
+      unit: prodObj?.unit ?? row?.unit ?? "pcs",
+      movement_type: m.movement_type,
+      qty_change: q,
+      stock_after: Number(m.stock_after ?? 0),
+      note: m.note ?? null,
+      created_at: m.created_at,
+    });
   }
+
+  // Per-customer transparent transactions & profit summary
+  const custMap = new Map<string, CustomerReportRow>();
+  const ensureCust = (key: string, info: { name: string; phone: string | null; username: string | null; udhaar_due: number }) => {
+    let entry = custMap.get(key);
+    if (!entry) {
+      entry = {
+        key,
+        name: info.name,
+        phone: info.phone,
+        username: info.username,
+        bills_count: 0,
+        orders_count: 0,
+        total_sales: 0,
+        total_paid: 0,
+        total_gst: 0,
+        total_profit: 0,
+        udhaar_due: info.udhaar_due,
+        last_activity_at: null,
+      };
+      custMap.set(key, entry);
+    }
+    return entry;
+  };
+
+  for (const b of completedBills) {
+    const c = Array.isArray(b.customer) ? b.customer[0] : b.customer;
+    const key = c?.id ?? "walk_in_guest";
+    const entry = ensureCust(key, {
+      name: c?.name ?? "Walk-in Customer",
+      phone: c?.phone ?? null,
+      username: c?.username ?? null,
+      udhaar_due: Number(c?.udhaar_balance ?? 0),
+    });
+    entry.bills_count += 1;
+    entry.total_sales = roundMoney(entry.total_sales + Number(b.total_amount));
+    entry.total_paid = roundMoney(entry.total_paid + Number(b.paid_amount));
+    entry.total_gst = roundMoney(entry.total_gst + Number(b.gst_total ?? 0));
+    entry.total_profit = roundMoney(entry.total_profit + billProfit(b));
+    if (!entry.last_activity_at || b.billed_at > entry.last_activity_at) {
+      entry.last_activity_at = b.billed_at;
+    }
+  }
+
+  for (const o of orders) {
+    const c = Array.isArray(o.customer) ? o.customer[0] : o.customer;
+    const key = c?.id ?? o.customer_id ?? `phone:${o.customer_phone}`;
+    const entry = ensureCust(key, {
+      name: c?.name ?? o.customer_name,
+      phone: c?.phone ?? o.customer_phone,
+      username: c?.username ?? null,
+      udhaar_due: Number(c?.udhaar_balance ?? 0),
+    });
+    entry.orders_count += 1;
+    if (!entry.last_activity_at || o.updated_at > entry.last_activity_at) {
+      entry.last_activity_at = o.updated_at;
+    }
+  }
+
+  const customerBreakdown = Array.from(custMap.values()).sort(
+    (a, b) => b.total_sales - a.total_sales || b.orders_count - a.orders_count
+  );
 
   return (
     <ReportsClient
       shopId={shop.id}
+      shopName={shop.name}
       isOwner={isOwner}
       fromValue={toLocalInput(safeFrom)}
       toValue={toLocalInput(safeTo)}
@@ -183,9 +267,12 @@ export default async function ReportsPage({
         totalUdhaarDue,
         dueCustomersCount: dueCustomers.length,
         lowStockCount: lowStockItems.length,
+        lossBillsCount,
       }}
       bills={bills}
       orders={orders}
+      customerBreakdown={customerBreakdown}
+      movementLogs={movementLogs}
       stockDiffs={Array.from(diffMap.values())}
       lowStockItems={lowStockItems}
       expiringBatches={expiringBatches}
