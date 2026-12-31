@@ -2,9 +2,9 @@
   "app": {
     "name": "KiranaMitra",
     "tagline": "Simple digital counter for local Indian shops",
-    "priceBadge": "₹299/month · 10-minute free trial",
+    "priceBadge": "₹199/month · Only ₹6/day (less than a cup of tea!) · 3-day free trial",
     "offlineNotice": "You are offline. Some actions are paused until internet returns.",
-    "readOnlyBanner": "Your trial or plan has ended. Your data is safe in read-only mode. Renew at ₹299/month to continue adding or editing."
+    "readOnlyBanner": "Your trial or plan has ended. Your data is safe in read-only mode. Renew at ₹199/month (only ₹6/day — less than a cup of tea!) to continue adding or editing."
   },
   "common": {
     "save": "Save",
@@ -61,7 +61,7 @@
   },
   "onboarding": {
     "title": "Set up your shop",
-    "subtitle": "Start your 10-minute free trial. Then just ₹299/month.",
+    "subtitle": "Start your 3-day free trial. Then just ₹199/month — only ₹6/day, less than a cup of tea!",
     "shopName": "Shop name (English)",
     "shopNameLocal": "Shop name (Kannada)",
     "shopSlug": "Public QR catalog link",
@@ -71,7 +71,7 @@
     "pincode": "Pincode",
     "address": "Shop address",
     "defaultLanguage": "Default shop language",
-    "submit": "Start 10-minute free trial"
+    "submit": "Start 3-day free trial"
   },
   "dashboard": {
     "welcome": "Welcome back",
@@ -169,12 +169,13 @@
   "landing": {
     "heroTitle": "Run your retail or wholesale shop smarter, right from your phone",
     "heroSubtitle": "Fast GST billing, barcode stock-in, QR & phone orders, UPI/Cash tracking, Udhaar 360° ledger & Kannada support — built for all Indian shops.",
-    "ctaStart": "Start 10-minute free trial",
+    "ctaStart": "Start 3-day free trial",
     "ctaLogin": "Shop owner login",
     "priceTitle": "Simple pricing",
-    "priceAmount": "₹299",
+    "priceAmount": "₹199",
     "priceUnit": "/ month per shop",
-    "priceSub": "10-minute free trial · No hidden fees · Works on budget Android phones",
+    "chaiLine": "Only ₹6/day — even less than the price of a cup of tea!",
+    "priceSub": "3-day free trial · No hidden fees · Works on budget Android phones",
     "feat1Title": "Barcode & Expiry Stock",
     "feat1Desc": "Use a phone camera or USB/Bluetooth scanner to stock in and catch expiring items early.",
     "feat2Title": "Offline Counter Billing",

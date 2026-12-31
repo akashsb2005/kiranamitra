@@ -1,4 +1,4 @@
-export type DemoAudience = "INTRO" | "OWNER" | "CUSTOMER";
+export type DemoAudience = "START" | "OWNER" | "CUSTOMER";
 export type DemoLang = "en" | "kn" | "both";
 
 export interface DemoChapter {
@@ -8,25 +8,26 @@ export interface DemoChapter {
   durationSec: number;
   titleEn: string;
   titleKn: string;
-  taglineEn: string;
-  taglineKn: string;
   whereToTapEn: string;
   whereToTapKn: string;
   narrationEn: string;
   narrationKn: string;
-  highlightsEn: string[];
-  highlightsKn: string[];
+  stepsEn: string[];
+  stepsKn: string[];
   accent: string;
   accentSoft: string;
   scene:
-    | "intro"
-    | "login"
+    | "apk_download"
+    | "apk_install"
+    | "first_open_lang"
+    | "create_account"
+    | "signin_remember"
     | "onboarding"
-    | "dashboard_nav"
+    | "dashboard"
     | "products_add"
-    | "products_price"
+    | "products_barcode"
     | "stock_in_batches"
-    | "stock_adjust"
+    | "stock_tabs_out"
     | "billing_cart"
     | "billing_pay_history"
     | "qr_poster"
@@ -37,590 +38,603 @@ export interface DemoChapter {
     | "owner_phone_orders"
     | "dual_bills"
     | "udhaar_360"
-    | "reports_profit"
-    | "settings_themes_cta";
+    | "reports_settings";
 }
 
 export const DEMO_CHAPTERS: ReadonlyArray<DemoChapter> = [
   {
-    id: "intro",
+    id: "apk_download",
     number: "01",
-    audience: "INTRO",
+    audience: "START",
     durationSec: 12,
-    titleEn: "Welcome! What Is KiranaMitra?",
-    titleKn: "ಸ್ವಾಗತ! ಕಿರಾಣಿಮಿತ್ರ ಅಂದರೆ ಏನು?",
-    taglineEn: "Your simple digital notebook, biller & online shop",
-    taglineKn: "ನಿಮ್ಮ ಸರಳ ಡಿಜಿಟಲ್ ಪುಸ್ತಕ, ಬಿಲ್ಲಿಂಗ್ ಮತ್ತು ಆನ್‌ಲೈನ್ ಅಂಗಡಿ",
-    whereToTapEn: "Open the KiranaMitra App or Website",
-    whereToTapKn: "ಕಿರಾಣಿಮಿತ್ರ ಆಪ್ ಅಥವಾ ವೆಬ್‌ಸೈಟ್ ತೆರೆಯಿರಿ",
+    titleEn: "Download the KiranaMitra APK",
+    titleKn: "ಕಿರಾಣಿಮಿತ್ರ APK ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
+    whereToTapEn: "Open WhatsApp link → Tap 'Download APK'",
+    whereToTapKn: "WhatsApp ಲಿಂಕ್ ತೆರೆಯಿರಿ → 'Download APK' ಒತ್ತಿ",
     narrationEn:
-      "No computer training needed! KiranaMitra turns your normal phone into a full shop counter. It remembers your stock, makes bills, tracks customer dues, shows your real profit, and takes online orders too.",
+      "First, tap the KiranaMitra APK link sent to you on WhatsApp. Your phone downloads the file safely. If Chrome asks 'File might be harmful', tap 'Download anyway' — it is normal for apps outside the Play Store.",
     narrationKn:
-      "ಯಾವುದೇ ಕಂಪ್ಯೂಟರ್ ಕಲಿತಿರಬೇಕಾಗಿಲ್ಲ! ನಿಮ್ಮ ಸಾಧಾರಣ ಫೋನನ್ನೇ ಪೂರ್ತಿ ಅಂಗಡಿ ಕೌಂಟರ್ ಮಾಡುತ್ತದೆ. ಸ್ಟಾಕ್, ಬಿಲ್, ಉಧಾರ್ ಲೆಕ್ಕ, ನಿಜವಾದ ಲಾಭ ಮತ್ತು ಆನ್‌ಲೈನ್ ಆರ್ಡರ್ ಎಲ್ಲವೂ ಒಂದೇ ಕಡೆ ಇರುತ್ತದೆ.",
-    highlightsEn: [
-      "Works for Grocery, Spices, Stationery, Textiles & 16+ shops",
-      "Simple big buttons — works on any Android phone",
-      "Both English & Kannada · Only ₹299/month",
+      "ಮೊದಲು WhatsApp ನಲ್ಲಿ ಬಂದ ಕಿರಾಣಿಮಿತ್ರ APK ಲಿಂಕ್ ಒತ್ತಿ. ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತದೆ. ಕ್ರೋಮ್ 'Download anyway' ಕೇಳಿದರೆ ಚಿಂತೆ ಬೇಡ, ಅದನ್ನು ಒತ್ತಿ — ಪ್ಲೇ ಸ್ಟೋರ್ ಹೊರಗಿನ ಆಪ್‌ಗೆ ಇದು ಸಾಮಾನ್ಯ.",
+    stepsEn: [
+      "1. Tap the APK link on WhatsApp / browser",
+      "2. Tap 'Download anyway' if prompted",
+      "3. Wait until download reaches 100%",
     ],
-    highlightsKn: [
-      "ಕಿರಾಣಿ, ಮಸಾಲೆ, ಸ್ಟೇಷನರಿ, ಬಟ್ಟೆ ಸೇರಿ 16+ ಅಂಗಡಿಗಳಿಗೆ",
-      "ದೊಡ್ಡ ಮತ್ತು ಸರಳ ಬಟನ್‌ಗಳು — ಯಾವುದೇ ಆಂಡ್ರಾಯ್ಡ್ ಫೋನ್‌ನಲ್ಲಿ",
-      "ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್ ಎರಡೂ ಇದೆ · ತಿಂಗಳಿಗೆ ₹299 ಮಾತ್ರ",
+    stepsKn: [
+      "1. WhatsApp ನಲ್ಲಿ ಬಂದ APK ಲಿಂಕ್ ಒತ್ತಿ",
+      "2. ಕೇಳಿದರೆ 'Download anyway' ಒತ್ತಿ",
+      "3. ಡೌನ್‌ಲೋಡ್ 100% ಮುಗಿಯುವವರೆಗೆ ಕಾಯಿರಿ",
     ],
-    accent: "#14b8a6",
-    accentSoft: "rgba(20, 184, 166, 0.22)",
-    scene: "intro",
+    accent: "#10b981",
+    accentSoft: "rgba(16, 185, 129, 0.24)",
+    scene: "apk_download",
   },
   {
-    id: "login",
+    id: "apk_install",
     number: "02",
-    audience: "OWNER",
-    durationSec: 11,
-    titleEn: "How to Sign Up & Sign In",
-    titleKn: "ಹೊಸ ಖಾತೆ ತೆರೆಯುವುದು ಮತ್ತು ಲಾಗಿನ್",
-    taglineEn: "Use your email and password once — stays signed in",
-    taglineKn: "ಒಮ್ಮೆ ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಹಾಕಿ — ಲಾಗ್‌ಔಟ್ ಆಗುವುದಿಲ್ಲ",
-    whereToTapEn: "Home screen → Tap 'Start Free Trial' or 'Shop Owner Login'",
-    whereToTapKn: "ಮುಖಪುಟ → 'Start Free Trial' ಅಥವಾ 'Login' ಒತ್ತಿ",
+    audience: "START",
+    durationSec: 12,
+    titleEn: "Install the App on Your Android Phone",
+    titleKn: "ಆಂಡ್ರಾಯ್ಡ್ ಫೋನ್‌ನಲ್ಲಿ ಆಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ",
+    whereToTapEn: "Tap downloaded APK → Settings → Allow → Install",
+    whereToTapKn: "ಡೌನ್‌ಲೋಡ್ ಆದ APK ಒತ್ತಿ → Allow → Install ಒತ್ತಿ",
     narrationEn:
-      "Open the app and type your email and a simple password. No waiting for email links! You go straight inside. Even if you close the app and come back tomorrow, it remembers you and opens your shop directly.",
+      "Pull down the top notification bar and tap the downloaded KiranaMitra APK file. If Android asks permission, turn ON 'Allow from this source', go back, and tap 'Install'. Then tap 'Open' — the icon stays on your home screen!",
     narrationKn:
-      "ಆಪ್ ತೆರೆದು ನಿಮ್ಮ ಇಮೇಲ್ ಮತ್ತು ಸುಲಭ ಪಾಸ್‌ವರ್ಡ್ ಹಾಕಿ. ಇಮೇಲ್ ಲಿಂಕ್‌ಗಾಗಿ ಕಾಯಬೇಕಿಲ್ಲ, ತಕ್ಷಣ ಒಳಗೆ ಹೋಗಬಹುದು. ಆಪ್ ಮುಚ್ಚಿ ನಾಳೆ ಮತ್ತೆ ತೆರೆದರೂ ನಿಮ್ಮ ಅಂಗಡಿ ನೇರವಾಗಿ ತೆರೆಯುತ್ತದೆ.",
-    highlightsEn: [
-      "No email verification link wait",
-      "Old owners go straight to their Dashboard",
-      "Never mixes two different shops on one phone",
+      "ಫೋನ್ ಮೇಲ್ಭಾಗ ಎಳೆದು ಡೌನ್‌ಲೋಡ್ ಆದ APK ಫೈಲ್ ಒತ್ತಿ. 'Allow from this source' ಆನ್ ಮಾಡಿ, ಹಿಂದೆ ಬಂದು 'Install' ಒತ್ತಿ. ನಂತರ 'Open' ಒತ್ತಿದರೆ ಆಪ್ ನಿಮ್ಮ ಹೋಮ್ ಸ್ಕ್ರೀನ್‌ನಲ್ಲಿ ಇರುತ್ತದೆ!",
+    stepsEn: [
+      "1. Tap KiranaMitra-Release.apk from Downloads",
+      "2. Turn ON 'Allow from this source' (first time)",
+      "3. Tap 'Install', then tap 'Open'",
     ],
-    highlightsKn: [
-      "ಇಮೇಲ್ ವೆರಿಫಿಕೇಶನ್ ಲಿಂಕ್‌ಗಾಗಿ ಕಾಯುವ ಅವಶ್ಯಕತೆ ಇಲ್ಲ",
-      "ಹಳೆ ಮಾಲೀಕರು ನೇರವಾಗಿ ತಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಹೋಗುತ್ತಾರೆ",
-      "ಒಂದೇ ಫೋನ್‌ನಲ್ಲಿ ಬೇರೆ ಅಂಗಡಿಗಳ ಡೇಟಾ ಮಿಕ್ಸ್ ಆಗುವುದಿಲ್ಲ",
+    stepsKn: [
+      "1. Downloads ನಿಂದ KiranaMitra APK ಒತ್ತಿ",
+      "2. 'Allow from this source' ಆನ್ ಮಾಡಿ",
+      "3. 'Install' ಒತ್ತಿ, ನಂತರ 'Open' ಒತ್ತಿ",
+    ],
+    accent: "#14b8a6",
+    accentSoft: "rgba(20, 184, 166, 0.24)",
+    scene: "apk_install",
+  },
+  {
+    id: "first_open_lang",
+    number: "03",
+    audience: "START",
+    durationSec: 11,
+    titleEn: "First Open: Choose English or ಕನ್ನಡ",
+    titleKn: "ಮೊದಲ ಬಾರಿ ತೆರೆದಾಗ: ಭಾಷೆ ಆರಿಸಿ",
+    whereToTapEn: "Top-right corner → Tap 'EN' or 'ಕನ್ನಡ'",
+    whereToTapKn: "ಮೇಲಿನ ಬಲಭಾಗ → 'EN' ಅಥವಾ 'ಕನ್ನಡ' ಒತ್ತಿ",
+    narrationEn:
+      "When KiranaMitra opens, look at the top-right corner. You can switch between English and Kannada anytime in one tap. Every screen, menu, and button changes to your comfortable language immediately.",
+    narrationKn:
+      "ಕಿರಾಣಿಮಿತ್ರ ತೆರೆದ ತಕ್ಷಣ ಮೇಲಿನ ಬಲಭಾಗದಲ್ಲಿ 'EN' ಮತ್ತು 'ಕನ್ನಡ' ಬಟನ್ ಇರುತ್ತದೆ. 1 ಟ್ಯಾಪ್‌ನಲ್ಲಿ ನಿಮಗೆ ಸುಲಭವಾದ ಭಾಷೆಯನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಬದಲಾಯಿಸಬಹುದು!",
+    stepsEn: [
+      "1. Tap the KiranaMitra icon on your phone",
+      "2. Pick English or ಕನ್ನಡ at top-right",
+      "3. Tap 'Start 3-day free trial'",
+    ],
+    stepsKn: [
+      "1. ಫೋನ್‌ನಲ್ಲಿ ಕಿರಾಣಿಮಿತ್ರ ಐಕಾನ್ ಒತ್ತಿ",
+      "2. ಮೇಲೆ ಬಲಭಾಗದಲ್ಲಿ ಕನ್ನಡ / English ಆರಿಸಿ",
+      "3. 'Start 3-day free trial' ಒತ್ತಿ",
     ],
     accent: "#06b6d4",
-    accentSoft: "rgba(6, 182, 212, 0.22)",
-    scene: "login",
+    accentSoft: "rgba(6, 182, 212, 0.24)",
+    scene: "first_open_lang",
+  },
+  {
+    id: "create_account",
+    number: "04",
+    audience: "OWNER",
+    durationSec: 12,
+    titleEn: "Create Your New Owner Account",
+    titleKn: "ಹೊಸ ಮಾಲೀಕರ ಖಾತೆ ತೆರೆಯಿರಿ",
+    whereToTapEn: "Login page → 'Sign Up' tab → Fill 3 boxes → Submit",
+    whereToTapKn: "ಲಾಗಿನ್ ಪುಟ → 'Sign Up' ಟ್ಯಾಬ್ → 3 ಬಾಕ್ಸ್ ತುಂಬಿ",
+    narrationEn:
+      "On the Sign Up tab, enter just three things: your Full Name, your Email address, and a simple Password you remember. No waiting for email links! Tap Create Account and it takes you straight to Shop Setup.",
+    narrationKn:
+      "Sign Up ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಕೇವಲ 3 ವಿಷಯ ಹಾಕಿ: ನಿಮ್ಮ ಹೆಸರು, ಇಮೇಲ್ ಮತ್ತು ನೆನಪಿಟ್ಟುಕೊಳ್ಳುವ ಸುಲಭ ಪಾಸ್‌ವರ್ಡ್. ಇಮೇಲ್ ಲಿಂಕ್‌ಗಾಗಿ ಕಾಯಬೇಕಿಲ್ಲ! Create Account ಒತ್ತಿದರೆ ನೇರವಾಗಿ ಅಂಗಡಿ ಸೆಟಪ್‌ಗೆ ಹೋಗುತ್ತದೆ.",
+    stepsEn: [
+      "1. Enter Full Name (e.g. Ramesh Shetty)",
+      "2. Enter Email & a simple Password",
+      "3. Tap 'Create Account' — instant entry!",
+    ],
+    stepsKn: [
+      "1. ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು ಬರೆಯಿರಿ",
+      "2. ಇಮೇಲ್ ಮತ್ತು ಸುಲಭ ಪಾಸ್‌ವರ್ಡ್ ಹಾಕಿ",
+      "3. 'Create Account' ಒತ್ತಿ — ತಕ್ಷಣ ಒಳಗೆ!",
+    ],
+    accent: "#0ea5e9",
+    accentSoft: "rgba(14, 165, 233, 0.24)",
+    scene: "create_account",
+  },
+  {
+    id: "signin_remember",
+    number: "05",
+    audience: "OWNER",
+    durationSec: 11,
+    titleEn: "Returning Owners: Sign In Once",
+    titleKn: "ಹಳೆ ಮಾಲೀಕರು: ಒಮ್ಮೆ ಲಾಗಿನ್ ಮಾಡಿದರೆ ಸಾಕು",
+    whereToTapEn: "Login page → 'Sign In' tab → Email + Password",
+    whereToTapKn: "ಲಾಗಿನ್ ಪುಟ → 'Sign In' ಟ್ಯಾಬ್ → ಇಮೇಲ್ + ಪಾಸ್‌ವರ್ಡ್",
+    narrationEn:
+      "Already have an account? Tap the Sign In tab, enter your email and password, and you jump straight into your Dashboard — it never asks you to fill shop details again. Closing the app keeps you signed in automatically!",
+    narrationKn:
+      "ಈಗಾಗಲೇ ಖಾತೆ ಇದ್ದರೆ 'Sign In' ಒತ್ತಿ, ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಹಾಕಿ. ನೇರವಾಗಿ ನಿಮ್ಮ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯುತ್ತದೆ — ಅಂಗಡಿ ವಿವರ ಮತ್ತೆ ಕೇಳುವುದಿಲ್ಲ. ಆಪ್ ಮುಚ್ಚಿದರೂ ಲಾಗ್‌ಔಟ್ ಆಗುವುದಿಲ್ಲ!",
+    stepsEn: [
+      "1. Enter your registered Email & Password",
+      "2. Goes directly to your own Dashboard",
+      "3. App remembers login for 1 full year",
+    ],
+    stepsKn: [
+      "1. ನಿಮ್ಮ ಇಮೇಲ್ ಮತ್ತು ಪಾಸ್‌ವರ್ಡ್ ಹಾಕಿ",
+      "2. ನೇರವಾಗಿ ನಿಮ್ಮದೇ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ತೆರೆಯುತ್ತದೆ",
+      "3. ಆಪ್ ಮುಚ್ಚಿದರೂ ಲಾಗಿನ್ ಸೇವ್ ಆಗಿರುತ್ತದೆ",
+    ],
+    accent: "#6366f1",
+    accentSoft: "rgba(99, 102, 241, 0.24)",
+    scene: "signin_remember",
   },
   {
     id: "onboarding",
-    number: "03",
+    number: "06",
     audience: "OWNER",
-    durationSec: 12,
-    titleEn: "First-Time Shop Setup (60 Seconds)",
-    titleKn: "ಮೊದಲ ಬಾರಿ ಅಂಗಡಿ ಮಾಹಿತಿ ಸೇರಿಸಿ",
-    taglineEn: "Pick your shop type — categories create automatically",
-    taglineKn: "ನಿಮ್ಮ ಅಂಗಡಿ ಪ್ರಕಾರ ಆರಿಸಿ — ವಿಭಾಗಗಳು ತಾನಾಗಿಯೇ ಬರುತ್ತವೆ",
-    whereToTapEn: "Setup form → Fill name, phone, UPI & pick Shop Type",
-    whereToTapKn: "ಸೆಟಪ್ ಫಾರ್ಮ್ → ಹೆಸರು, ಫೋನ್, UPI ಮತ್ತು ಅಂಗಡಿ ಪ್ರಕಾರ",
+    durationSec: 13,
+    titleEn: "First-Time Shop Setup (All Fields)",
+    titleKn: "ಮೊದಲ ಬಾರಿ ಅಂಗಡಿ ಮಾಹಿತಿ ತುಂಬಿ",
+    whereToTapEn: "Onboarding → Shop Name, Type, Link, Phone & UPI",
+    whereToTapKn: "ಸೆಟಪ್ → ಹೆಸರು, ಅಂಗಡಿ ಪ್ರಕಾರ, ಲಿಂಕ್, ಫೋನ್, UPI",
     narrationEn:
-      "Type your shop name, mobile number, and UPI ID if you have one. Then choose your shop type, like Grocery, Wholesale Spice, or Stationery. Keep the starter categories box ticked, and tap Create Shop!",
+      "Type your Shop Name (and optional Kannada name). Pick your Shop Type — like Grocery, Wholesale Spice, Wholesale Stationery, Textiles, Dairy, Bakery, Furniture, or Gifts — and starter categories are added automatically! Enter Phone, optional UPI ID, City & Address, then tap Create Shop.",
     narrationKn:
-      "ನಿಮ್ಮ ಅಂಗಡಿ ಹೆಸರು, ಮೊಬೈಲ್ ನಂಬರ್ ಮತ್ತು UPI ಐಡಿ ಇದ್ದರೆ ಹಾಕಿ. ನಂತರ ಕಿರಾಣಿ, ಹೋಲ್‌ಸೇಲ್ ಮಸಾಲೆ ಅಥವಾ ಸ್ಟೇಷನರಿ ರೀತಿ ನಿಮ್ಮ ಅಂಗಡಿ ಪ್ರಕಾರ ಆರಿಸಿ. ಸ್ಟಾರ್ಟರ್ ಕ್ಯಾಟಗರಿ ಟಿಕ್ ಇಟ್ಟು ಸೇವ್ ಒತ್ತಿ!",
-    highlightsEn: [
-      "16 shop types: Retail, Wholesale, Dairy, Bakery, Furniture & more",
-      "Choose 'Custom' if your shop is different",
-      "Gets a ready QR link: /s/your-shop-name",
+      "ಅಂಗಡಿ ಹೆಸರು (ಬೇಕಿದ್ದರೆ ಕನ್ನಡದಲ್ಲೂ) ಬರೆಯಿರಿ. ಕಿರಾಣಿ, ಹೋಲ್‌ಸೇಲ್ ಮಸಾಲೆ, ಸ್ಟೇಷನರಿ, ಬಟ್ಟೆ, ಡೇರಿ, ಬೇಕರಿ ಅಥವಾ ಫರ್ನಿಚರ್ — ನಿಮ್ಮ ಅಂಗಡಿ ಪ್ರಕಾರ ಆರಿಸಿ. ಫೋನ್, UPI, ಊರು ಹಾಕಿ 'Create Shop' ಒತ್ತಿ!",
+    stepsEn: [
+      "1. Pick from 16 shop types (+ Custom option)",
+      "2. Keep 'Auto-add starter categories' ticked",
+      "3. Add 10-digit Phone & optional UPI ID",
     ],
-    highlightsKn: [
-      "16 ಅಂಗಡಿ ಪ್ರಕಾರಗಳು: ಕಿರಾಣಿ, ಹೋಲ್‌ಸೇಲ್, ಡೇರಿ, ಬೇಕರಿ, ಫರ್ನಿಚರ್",
-      "ಬೇರೆ ಅಂಗಡಿ ಇದ್ದರೆ 'Custom' ಆರಿಸಿ",
-      "ನಿಮ್ಮದೇ QR ಲಿಂಕ್ ರೆಡಿ ಆಗುತ್ತದೆ: /s/your-shop-name",
+    stepsKn: [
+      "1. 16 ಅಂಗಡಿ ಪ್ರಕಾರಗಳಲ್ಲಿ ನಿಮ್ಮದನ್ನು ಆರಿಸಿ",
+      "2. 'Auto-add starter categories' ಟಿಕ್ ಇಡಿ",
+      "3. ಫೋನ್ ನಂಬರ್ ಮತ್ತು UPI ಐಡಿ ಹಾಕಿ ಸೇವ್ ಮಾಡಿ",
     ],
-    accent: "#0ea5e9",
-    accentSoft: "rgba(14, 165, 233, 0.22)",
+    accent: "#14b8a6",
+    accentSoft: "rgba(20, 184, 166, 0.24)",
     scene: "onboarding",
   },
   {
-    id: "dashboard_nav",
-    number: "04",
-    audience: "OWNER",
-    durationSec: 13,
-    titleEn: "Your Home Screen & Every Menu Button",
-    titleKn: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಮತ್ತು ಪ್ರತಿಯೊಂದು ಮೆನು ಬಟನ್",
-    taglineEn: "See today's business at a glance — jump anywhere in 1 tap",
-    taglineKn: "ಇವತ್ತಿನ ವ್ಯಾಪಾರ ಒಂದೇ ನೋಟದಲ್ಲಿ — 1 ಟ್ಯಾಪ್‌ನಲ್ಲಿ ಎಲ್ಲಿಗೂ ಹೋಗಿ",
-    whereToTapEn: "Bottom bar (phone) or Left menu (computer) + Top Bell icon",
-    whereToTapKn: "ಕೆಳಗಿನ ಬಾರ್ (ಫೋನ್) / ಎಡ ಮೆನು (ಕಂಪ್ಯೂಟರ್) + ಮೇಲಿನ ಗಂಟೆ",
-    narrationEn:
-      "When you open your shop, you see today's total sales, today's profit, pending orders, and low stock count. On phone, the bottom bar has Home, Billing, Orders, Products, and Udhaar. On top right, tap the Bell for alerts or switch English and Kannada anytime.",
-    narrationKn:
-      "ಅಂಗಡಿ ತೆರೆದ ತಕ್ಷಣ ಇವತ್ತಿನ ಮಾರಾಟ, ಇವತ್ತಿನ ಲಾಭ, ಹೊಸ ಆರ್ಡರ್ ಮತ್ತು ಕಡಿಮೆ ಸ್ಟಾಕ್ ಕಾಣಿಸುತ್ತದೆ. ಫೋನ್‌ನಲ್ಲಿ ಕೆಳಗೆ ಹೋಮ್, ಬಿಲ್ಲಿಂಗ್, ಆರ್ಡರ್, ಪ್ರಾಡಕ್ಟ್ ಮತ್ತು ಉಧಾರ್ ಬಟನ್ ಇರುತ್ತವೆ. ಮೇಲೆ ಗಂಟೆ ಐಕಾನ್ ಒತ್ತಿದರೆ ಅಲರ್ಟ್ ಕಾಣಿಸುತ್ತದೆ.",
-    highlightsEn: [
-      "Phone bottom bar: Home · Billing · Orders · Products · Udhaar",
-      "Full menu adds: Stock-In · Reports · Settings · IoT Scale",
-      "Top bar: Alert Bell + English / ಕನ್ನಡ language switch",
-    ],
-    highlightsKn: [
-      "ಫೋನ್ ಕೆಳಗಿನ ಬಾರ್: ಹೋಮ್ · ಬಿಲ್ಲಿಂಗ್ · ಆರ್ಡರ್ · ಪ್ರಾಡಕ್ಟ್ · ಉಧಾರ್",
-      "ಪೂರ್ತಿ ಮೆನು: ಸ್ಟಾಕ್-ಇನ್ · ರಿಪೋರ್ಟ್ · ಸೆಟ್ಟಿಂಗ್ಸ್ · ಸ್ಕೇಲ್",
-      "ಮೇಲೆ: ಅಲರ್ಟ್ ಗಂಟೆ + ಕನ್ನಡ / English ಬದಲಾಯಿಸುವ ಬಟನ್",
-    ],
-    accent: "#14b8a6",
-    accentSoft: "rgba(20, 184, 166, 0.22)",
-    scene: "dashboard_nav",
-  },
-  {
-    id: "products_add",
-    number: "05",
-    audience: "OWNER",
-    durationSec: 12,
-    titleEn: "How to Add a New Product",
-    titleKn: "ಹೊಸ ಸಾಮಾನು (ಪ್ರಾಡಕ್ಟ್) ಸೇರಿಸುವುದು ಹೇಗೆ",
-    taglineEn: "Name, category, brand, HSN & 21 shop units",
-    taglineKn: "ಹೆಸರು, ವಿಭಾಗ, ಬ್ರ್ಯಾಂಡ್, HSN ಮತ್ತು 21 ಅಳತೆಗಳು",
-    whereToTapEn: "Menu → Products → Top-right '+ Add Product' button",
-    whereToTapKn: "ಮೆನು → Products → ಮೇಲ್ಭಾಗದ '+ Add Product' ಒತ್ತಿ",
-    narrationEn:
-      "Tap Products, then tap Add Product. Type the item name in English and Kannada if you like. Pick its category, add optional Brand and GST HSN Code, and choose any unit from 21 choices — piece, kg, gram, litre, box, carton, sack, quintal, or ream.",
-    narrationKn:
-      "Products ಒತ್ತಿ, ನಂತರ '+ Add Product' ಒತ್ತಿ. ಸಾಮಾನಿನ ಹೆಸರು ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಬರೆಯಿರಿ. ಕ್ಯಾಟಗರಿ, ಬ್ರ್ಯಾಂಡ್ ಮತ್ತು HSN ಕೋಡ್ ಹಾಕಿ. ಪೀಸ್, ಕೆಜಿ, ಬಾಕ್ಸ್, ಕಾರ್ಟನ್, ಚೀಲ, ಕ್ವಿಂಟಾಲ್ ಅಥವಾ ರೀಮ್ — 21 ಯೂನಿಟ್‌ಗಳಲ್ಲಿ ಆರಿಸಿ.",
-    highlightsEn: [
-      "Upload a clear product photo (auto-compressed fast)",
-      "Toggle 'Show in QR Catalog' for online orders",
-      "Tap 'Save & Add Next' to add many items fast!",
-    ],
-    highlightsKn: [
-      "ಸಾಮಾನಿನ ಫೋಟೋ ಅಪ್‌ಲೋಡ್ ಮಾಡಿ (ಬೇಗ ಲೋಡ್ ಆಗುತ್ತದೆ)",
-      "ಆನ್‌ಲೈನ್ ಆರ್ಡರ್‌ಗಾಗಿ 'Show in QR Catalog' ಆನ್ ಇಡಿ",
-      "ಹಲವು ಸಾಮಾನು ಬೇಗ ಸೇರಿಸಲು 'Save & Add Next' ಒತ್ತಿ!",
-    ],
-    accent: "#10b981",
-    accentSoft: "rgba(16, 185, 129, 0.22)",
-    scene: "products_add",
-  },
-  {
-    id: "products_price",
-    number: "06",
-    audience: "OWNER",
-    durationSec: 12,
-    titleEn: "Barcode Scan, Prices & Live Profit",
-    titleKn: "ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನ್, ಬೆಲೆ ಮತ್ತು ಲಾಭ",
-    taglineEn: "Know your exact profit on every item before saving",
-    taglineKn: "ಸೇವ್ ಮಾಡುವ ಮೊದಲೇ ಪ್ರತಿಯೊಂದು ಸಾಮಾನಿನ ಲಾಭ ನೋಡಿ",
-    whereToTapEn: "Inside Add Product → Tap 'Scan' next to Barcode box",
-    whereToTapKn: "Add Product ಒಳಗೆ → Barcode ಪಕ್ಕದ 'Scan' ಒತ್ತಿ",
-    narrationEn:
-      "Don't type long numbers! Tap Scan and point your phone camera at the packet's barcode — it fills automatically. Now enter your Buy Price, Sell Price, MRP, and GST percent. The green box instantly shows how many rupees profit you make on each piece!",
-    narrationKn:
-      "ಉದ್ದ ನಂಬರ್ ಟೈಪ್ ಮಾಡಬೇಡಿ! 'Scan' ಒತ್ತಿ ಪ್ಯಾಕೆಟ್ ಮೇಲಿನ ಬಾರ್‌ಕೋಡ್ ತೋರಿಸಿ — ತಾನಾಗಿಯೇ ಬರುತ್ತದೆ. ನಿಮ್ಮ ಖರೀದಿ ಬೆಲೆ, ಮಾರಾಟ ಬೆಲೆ ಮತ್ತು GST ಹಾಕಿ. ಕೆಳಗಿನ ಹಸಿರು ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಪ್ರತಿ ಸಾಮಾನಿನ ನಿಜವಾದ ಲಾಭ ತಕ್ಷಣ ಕಾಣಿಸುತ್ತದೆ!",
-    highlightsEn: [
-      "Works with phone camera OR USB/Bluetooth scanner",
-      "Live profit & margin % preview box",
-      "Supports 0%, 5%, 12%, 18% & 28% GST rates",
-    ],
-    highlightsKn: [
-      "ಫೋನ್ ಕ್ಯಾಮೆರಾ ಅಥವಾ USB/Bluetooth ಸ್ಕ್ಯಾನರ್ ಎರಡೂ ಕೆಲಸ ಮಾಡುತ್ತದೆ",
-      "ಪ್ರತಿ ಸಾಮಾನಿನ ಲಾಭ ಮತ್ತು ಮಾರ್ಜಿನ್ % ತಕ್ಷಣ ಕಾಣಿಸುತ್ತದೆ",
-      "0%, 5%, 12%, 18% ಮತ್ತು 28% GST ಸಪೋರ್ಟ್ ಇದೆ",
-    ],
-    accent: "#059669",
-    accentSoft: "rgba(5, 150, 105, 0.22)",
-    scene: "products_price",
-  },
-  {
-    id: "stock_in_batches",
+    id: "dashboard",
     number: "07",
     audience: "OWNER",
     durationSec: 13,
-    titleEn: "Stock-In: Same Item, Two Different Prices",
-    titleKn: "ಸ್ಟಾಕ್-ಇನ್: ಒಂದೇ ಸಾಮಾನು, ಬೇರೆ ಬೇರೆ ಬೆಲೆ",
-    taglineEn: "Old batch sells first — zero mix-up in profit!",
-    taglineKn: "ಹಳೆ ಸ್ಟಾಕ್ ಮೊದಲು ಮಾರಾಟವಾಗುತ್ತದೆ — ಲಾಭದಲ್ಲಿ ತಪ್ಪಾಗಲ್ಲ!",
-    whereToTapEn: "Menu → Stock-In → Select product → Enter qty, cost & expiry",
-    whereToTapKn: "ಮೆನು → Stock-In → ಸಾಮಾನು ಆರಿಸಿ → ಪ್ರಮಾಣ, ಬೆಲೆ ಮತ್ತು ಎಕ್ಸ್‌ಪೈರಿ ಹಾಕಿ",
+    titleEn: "Dashboard Screen & Every Menu Icon",
+    titleKn: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್ ಮತ್ತು ಎಲ್ಲಾ ಮೆನು ಬಟನ್‌ಗಳು",
+    whereToTapEn: "4 KPI Cards + 6 Quick Buttons + Bottom / Left Menu",
+    whereToTapKn: "4 ಮಾಹಿತಿ ಕಾರ್ಡ್‌ಗಳು + 6 ಬಟನ್‌ಗಳು + ಕೆಳಗಿನ / ಎಡ ಮೆನು",
     narrationEn:
-      "Suppose last week you bought almonds for ₹680, and today the wholesale price became ₹740. Go to Stock-In and add the new lot with its new price and expiry date. KiranaMitra keeps both lots separate and automatically sells the old cheaper batch first!",
+      "Your Dashboard shows 4 live numbers: Total Products, Low Stock Items, Expiring Items (30 days), and Stock Cost Value. Below are 6 quick buttons: Billing, Orders, Receive Stock, Add Product, Udhaar, and Shop QR. Use the bottom bar on phone or left menu on computer!",
     narrationKn:
-      "ಕಳೆದ ವಾರ ಬಾದಾಮಿ ₹680 ಕ್ಕೆ ತಂದಿದ್ದೀರಿ, ಇವತ್ತು ₹740 ಆಯ್ತು ಅಂದುಕೊಳ್ಳಿ. Stock-In ನಲ್ಲಿ ಹೊಸ ಬೆಲೆ ಮತ್ತು ಎಕ್ಸ್‌ಪೈರಿ ದಿನಾಂಕ ಹಾಕಿ ಸೇರಿಸಿ. ಎರಡೂ ಲಾಟ್ ಬೇರೆ ಬೇರೆಯಾಗಿಯೇ ಇರುತ್ತವೆ ಮತ್ತು ಹಳೆ ಸ್ಟಾಕ್ ಮೊದಲು ಮಾರಾಟವಾಗುತ್ತದೆ!",
-    highlightsEn: [
-      "No price confusion between old & new purchases",
-      "Automatic FIFO (First-In, First-Out) selling",
-      "Add supplier name & bill note for records",
+      "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ 4 ಮುಖ್ಯ ಸಂಖ್ಯೆ ಕಾಣಿಸುತ್ತವೆ: ಒಟ್ಟು ಸಾಮಾನು, ಕಡಿಮೆ ಸ್ಟಾಕ್, ಎಕ್ಸ್‌ಪೈರಿ ಆಗಲಿರುವವು, ಮತ್ತು ಸ್ಟಾಕ್ ಬೆಲೆ. ಕೆಳಗೆ 6 ಶಾರ್ಟ್‌ಕಟ್ ಬಟನ್ ಇವೆ: ಬಿಲ್ಲಿಂಗ್, ಆರ್ಡರ್, ಸ್ಟಾಕ್, ಪ್ರಾಡಕ್ಟ್, ಉಧಾರ್ ಮತ್ತು ಶಾಪ್ QR!",
+    stepsEn: [
+      "1. Top 4 cards: Products, Low Stock, Expiring, Value",
+      "2. Phone bottom bar: Home · Billing · Orders · Products · Udhaar",
+      "3. Top bar: Alert Bell + English / ಕನ್ನಡ switch",
     ],
-    highlightsKn: [
-      "ಹಳೆ ಮತ್ತು ಹೊಸ ಖರೀದಿ ಬೆಲೆಗಳ ನಡುವೆ ಗೊಂದಲ ಇಲ್ಲ",
-      "ಹಳೆ ಸ್ಟಾಕ್ ಮೊದಲು ತಾನಾಗಿಯೇ ಕಡಿಮೆ ಆಗುತ್ತದೆ",
-      "ಸಪ್ಲೈಯರ್ ಹೆಸರು ಮತ್ತು ನೋಟ್ ಬರೆದಿಡಬಹುದು",
+    stepsKn: [
+      "1. 4 ಕಾರ್ಡ್‌ಗಳು: ಸಾಮಾನು, ಕಡಿಮೆ ಸ್ಟಾಕ್, ಎಕ್ಸ್‌ಪೈರಿ, ಬೆಲೆ",
+      "2. ಫೋನ್ ಕೆಳಗಿನ ಬಾರ್: Home · Billing · Orders · Products · Udhaar",
+      "3. ಮೇಲ್ಭಾಗದಲ್ಲಿ: ಅಲರ್ಟ್ ಗಂಟೆ + ಭಾಷೆ ಬದಲಾವಣೆ",
     ],
-    accent: "#6366f1",
-    accentSoft: "rgba(99, 102, 241, 0.22)",
-    scene: "stock_in_batches",
+    accent: "#10b981",
+    accentSoft: "rgba(16, 185, 129, 0.24)",
+    scene: "dashboard",
   },
   {
-    id: "stock_adjust",
+    id: "products_add",
     number: "08",
     audience: "OWNER",
-    durationSec: 11,
-    titleEn: "Manual Stock Fix, Outgoing & Expiry Alerts",
-    titleKn: "ಸ್ಟಾಕ್ ಬದಲಾವಣೆ ಮತ್ತು ಎಕ್ಸ್‌ಪೈರಿ ಎಚ್ಚರಿಕೆ",
-    taglineEn: "Record damaged, returned, or sample items honestly",
-    taglineKn: "ಹಾಳಾದ, ವಾಪಸ್ ಆದ ಅಥವಾ ಖಾಲಿ ಆಗುವ ಸಾಮಾನುಗಳ ಲೆಕ್ಕ",
-    whereToTapEn: "Products → Tap stock number → Adjust   |   Stock-In → Outgoing",
-    whereToTapKn: "Products → ಸ್ಟಾಕ್ ಸಂಖ್ಯೆ ಒತ್ತಿ → Adjust   |   Stock-In → Outgoing",
+    durationSec: 12,
+    titleEn: "Add Product: Name, Category & 21 Units",
+    titleKn: "ಹೊಸ ಸಾಮಾನು ಸೇರಿಸಿ: ಹೆಸರು, ವಿಭಾಗ, 21 ಯೂನಿಟ್",
+    whereToTapEn: "Products → Top-right '+ Add Product'",
+    whereToTapKn: "Products → ಮೇಲ್ಭಾಗದ '+ Add Product' ಒತ್ತಿ",
     narrationEn:
-      "If a packet breaks or expires, or a regular takes something without a bill, you can adjust the stock count in two taps. Whenever stock drops below your low level, or a product is close to expiring, KiranaMitra warns you immediately.",
+      "Tap Products, then tap Add Product. Type the item name in English and Kannada. Add optional Brand and GST HSN Code, pick its category, and choose from 21 units — your shop's common units like box, carton, sack, quintal, or ream appear right at the top!",
     narrationKn:
-      "ಯಾವುದಾದರೂ ಪ್ಯಾಕೆಟ್ ಒಡೆದು ಹೋದರೆ ಅಥವಾ ಹಾಳಾದರೆ, 2 ಟ್ಯಾಪ್‌ನಲ್ಲಿ ಸ್ಟಾಕ್ ಸರಿ ಮಾಡಬಹುದು. ಸ್ಟಾಕ್ ಕಡಿಮೆ ಆದಾಗ ಅಥವಾ ಎಕ್ಸ್‌ಪೈರಿ ಹತ್ತಿರ ಬಂದಾಗ ಆಪ್ ತಾನಾಗಿಯೇ ನಿಮಗೆ ಎಚ್ಚರಿಕೆ ಕೊಡುತ್ತದೆ.",
-    highlightsEn: [
-      "Every stock change saves exact date, time & reason",
-      "Low-stock red badge appears on Dashboard",
-      "Catch expiring packets before losing money",
+      "Products ಒತ್ತಿ '+ Add Product' ಒತ್ತಿ. ಸಾಮಾನಿನ ಹೆಸರು, ಬ್ರ್ಯಾಂಡ್, HSN ಕೋಡ್ ಮತ್ತು ಕ್ಯಾಟಗರಿ ಹಾಕಿ. 21 ಯೂನಿಟ್‌ಗಳಲ್ಲಿ (ಪೀಸ್, ಕೆಜಿ, ಬಾಕ್ಸ್, ಕಾರ್ಟನ್, ಚೀಲ, ಕ್ವಿಂಟಾಲ್, ರೀಮ್) ನಿಮ್ಮ ಅಂಗಡಿಗೆ ಬೇಕಾದ್ದು ಮೊದಲೇ ಮೇಲೆ ಕಾಣಿಸುತ್ತದೆ!",
+    stepsEn: [
+      "1. Enter Name, Category, optional Brand & HSN",
+      "2. Pick Unit (your shop's units appear first!)",
+      "3. Tap 'Save & Add Next' to add fast",
     ],
-    highlightsKn: [
-      "ಪ್ರತಿ ಬದಲಾವಣೆಯ ಸಮಯ ಮತ್ತು ಕಾರಣ ಸೇವ್ ಆಗುತ್ತದೆ",
-      "ಕಡಿಮೆ ಸ್ಟಾಕ್ ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ನಲ್ಲಿ ಕೆಂಪು ಬ್ಯಾಡ್ಜ್ ತೋರಿಸುತ್ತದೆ",
-      "ನಷ್ಟ ಆಗುವ ಮೊದಲೇ ಎಕ್ಸ್‌ಪೈರಿ ಸಾಮಾನು ಮಾರಬಹುದು",
+    stepsKn: [
+      "1. ಹೆಸರು, ಕ್ಯಾಟಗರಿ, ಬ್ರ್ಯಾಂಡ್, HSN ಹಾಕಿ",
+      "2. ಯೂನಿಟ್ ಆರಿಸಿ (ನಿಮ್ಮ ಅಂಗಡಿಯ ಯೂನಿಟ್ ಮೊದಲೇ ಇವೆ)",
+      "3. ಹಲವು ಸೇರಿಸಲು 'Save & Add Next' ಒತ್ತಿ",
     ],
-    accent: "#f97316",
-    accentSoft: "rgba(249, 115, 22, 0.22)",
-    scene: "stock_adjust",
+    accent: "#059669",
+    accentSoft: "rgba(5, 150, 105, 0.24)",
+    scene: "products_add",
   },
   {
-    id: "billing_cart",
+    id: "products_barcode",
     number: "09",
     audience: "OWNER",
     durationSec: 12,
-    titleEn: "Fast Counter Billing (Step-by-Step)",
-    titleKn: "ಕೌಂಟರ್‌ನಲ್ಲಿ ವೇಗವಾಗಿ ಬಿಲ್ ಮಾಡುವುದು",
-    taglineEn: "Search, scan, loose weight & 'Give for ₹50'",
-    taglineKn: "ಹುಡುಕಿ, ಸ್ಕ್ಯಾನ್ ಮಾಡಿ, ತೂಕ ಅಥವಾ '₹50 ಕ್ಕೆ ಕೊಡು'",
-    whereToTapEn: "Bottom bar → Billing → Search / Scan → Tap item to add",
-    whereToTapKn: "ಕೆಳಗಿನ ಬಾರ್ → Billing → ಹುಡುಕಿ / ಸ್ಕ್ಯಾನ್ → ಸಾಮಾನು ಒತ್ತಿ",
+    titleEn: "Barcode Scan, Prices & Live Profit Box",
+    titleKn: "ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನ್, ಬೆಲೆ ಮತ್ತು ಲಾಭದ ಲೆಕ್ಕ",
+    whereToTapEn: "Inside Add Product → Tap 'Scan' next to Barcode",
+    whereToTapKn: "Add Product ಒಳಗೆ → Barcode ಪಕ್ಕ 'Scan' ಒತ್ತಿ",
     narrationEn:
-      "When a customer stands at your counter, open Billing. Scan the barcode or type two letters of the item name. If they ask for ₹50 worth of sugar or rice, just enter ₹50 and the exact grams calculate automatically! Add a discount if needed.",
+      "Tap Scan and point your phone camera at any barcode — it fills automatically! Now enter Buy Price, Sell Price, MRP, and GST percent. The green preview box immediately shows your exact profit and margin percent per unit before you save.",
     narrationKn:
-      "ಗ್ರಾಹಕರು ಕೌಂಟರ್‌ಗೆ ಬಂದಾಗ Billing ತೆರೆಯಿರಿ. ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ಹೆಸರಿನ 2 ಅಕ್ಷರ ಟೈಪ್ ಮಾಡಿ. '₹50 ಕ್ಕೆ ಸಕ್ಕರೆ ಕೊಡಿ' ಅಂದರೆ ₹50 ಹಾಕಿದರೆ ತಾನಾಗಿಯೇ ತೂಕ ಲೆಕ್ಕ ಹಾಕುತ್ತದೆ!",
-    highlightsEn: [
-      "Tap + / − to change quantity instantly",
-      "Buy-by-₹ calculator for loose items",
-      "Works 100% offline if mobile data goes down!",
+      "ಬಾರ್‌ಕೋಡ್ ಪಕ್ಕ 'Scan' ಒತ್ತಿ ಪ್ಯಾಕೆಟ್‌ಗೆ ಕ್ಯಾಮೆರಾ ತೋರಿಸಿ — ನಂಬರ್ ತಾನಾಗಿಯೇ ಬರುತ್ತದೆ! ಖರೀದಿ ಬೆಲೆ, ಮಾರಾಟ ಬೆಲೆ ಮತ್ತು GST ಹಾಕಿದರೆ ಹಸಿರು ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಪ್ರತಿ ಸಾಮಾನಿನ ನಿಜವಾದ ಲಾಭ ತಕ್ಷಣ ಕಾಣಿಸುತ್ತದೆ.",
+    stepsEn: [
+      "1. Scan with phone camera (or USB scanner)",
+      "2. Enter Buy Price, Sell Price, MRP & GST %",
+      "3. Check green 'Est. Profit / unit' box",
     ],
-    highlightsKn: [
-      "ಪ್ರಮಾಣ ಬದಲಿಸಲು + / − ಬಟನ್ ಒತ್ತಿ",
-      "ಲೂಸ್ ಸಾಮಾನುಗಳಿಗೆ '₹ ಮೊತ್ತದಿಂದ ತೂಕ' ಲೆಕ್ಕ",
-      "ಇಂಟರ್‌ನೆಟ್ ಹೋದರೂ ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿ ಬಿಲ್ ಆಗುತ್ತದೆ!",
+    stepsKn: [
+      "1. ಫೋನ್ ಕ್ಯಾಮೆರಾದಿಂದ ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
+      "2. ಖರೀದಿ ಬೆಲೆ, ಮಾರಾಟ ಬೆಲೆ, GST ಹಾಕಿ",
+      "3. ಹಸಿರು ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಲಾಭ ಮತ್ತು ಮಾರ್ಜಿನ್ ನೋಡಿ",
+    ],
+    accent: "#10b981",
+    accentSoft: "rgba(16, 185, 129, 0.24)",
+    scene: "products_barcode",
+  },
+  {
+    id: "stock_in_batches",
+    number: "10",
+    audience: "OWNER",
+    durationSec: 13,
+    titleEn: "Stock-In: Two Different Buying Prices",
+    titleKn: "ಸ್ಟಾಕ್-ಇನ್: ಒಂದೇ ಸಾಮಾನಿಗೆ ಬೇರೆ ಬೇರೆ ಬೆಲೆ",
+    whereToTapEn: "Menu → Stock In / Out → '+ Stock In'",
+    whereToTapKn: "ಮೆನು → Stock In / Out → '+ Stock In' ಒತ್ತಿ",
+    narrationEn:
+      "Bought the same product twice at different rates? Open Stock In / Out and tap + Stock In. Enter supplier, quantity, cost price, new selling price, batch label, and expiry date. Old stock sells first automatically — zero confusion in profits!",
+    narrationKn:
+      "ಒಂದೇ ಸಾಮಾನನ್ನು ಬೇರೆ ಬೇರೆ ಬೆಲೆಗೆ ತಂದಿದ್ದೀರಾ? Stock In / Out ನಲ್ಲಿ '+ Stock In' ಒತ್ತಿ. ಸಪ್ಲೈಯರ್, ಪ್ರಮಾಣ, ಖರೀದಿ ಬೆಲೆ, ಮಾರಾಟ ಬೆಲೆ ಮತ್ತು ಎಕ್ಸ್‌ಪೈರಿ ಹಾಕಿ. ಹಳೆ ಬ್ಯಾಚ್ ಮೊದಲು ಮಾರಾಟವಾಗುತ್ತದೆ!",
+    stepsEn: [
+      "1. Tap '+ Stock In' and select the product",
+      "2. Enter new Qty, Cost, Sell Price & Expiry",
+      "3. Oldest batch sells first automatically (FIFO)",
+    ],
+    stepsKn: [
+      "1. '+ Stock In' ಒತ್ತಿ ಸಾಮಾನು ಆರಿಸಿ",
+      "2. ಹೊಸ ಪ್ರಮಾಣ, ಬೆಲೆ ಮತ್ತು ಎಕ್ಸ್‌ಪೈರಿ ಹಾಕಿ",
+      "3. ಹಳೆ ಬ್ಯಾಚ್ ಮೊದಲು ತಾನಾಗಿಯೇ ಮಾರಾಟವಾಗುತ್ತದೆ",
+    ],
+    accent: "#6366f1",
+    accentSoft: "rgba(99, 102, 241, 0.24)",
+    scene: "stock_in_batches",
+  },
+  {
+    id: "stock_tabs_out",
+    number: "11",
+    audience: "OWNER",
+    durationSec: 12,
+    titleEn: "Stock In / Out Tabs: History, Expiry & Outgoing",
+    titleKn: "ಸ್ಟಾಕ್ ಟ್ಯಾಬ್‌ಗಳು: ಹಿಸ್ಟರಿ, ಎಕ್ಸ್‌ಪೈರಿ ಮತ್ತು ಔಟ್‌ಗೋಯಿಂಗ್",
+    whereToTapEn: "Stock In / Out → Tabs: History | Expiry | Movements",
+    whereToTapKn: "Stock In / Out → History | Expiry | Movements",
+    narrationEn:
+      "Inside Stock In / Out, check 3 tabs: History shows every purchase lot, Expiry warns you about items expiring soon, and Movements lists every single stock change with exact time. Use Outgoing Stock for broken packets or items given without a bill.",
+    narrationKn:
+      "Stock In / Out ಒಳಗೆ 3 ಟ್ಯಾಬ್ ಇವೆ: History (ಖರೀದಿ ಲಾಟ್‌ಗಳು), Expiry (ಬೇಗ ಎಕ್ಸ್‌ಪೈರಿ ಆಗುವವು), Movements (ಪ್ರತಿ ಸ್ಟಾಕ್ ಬದಲಾವಣೆ). ಒಡೆದ ಪ್ಯಾಕೆಟ್ ಅಥವಾ ಬಿಲ್ ಇಲ್ಲದೆ ಕೊಟ್ಟಿದ್ದನ್ನು Outgoing ನಲ್ಲಿ ಸೇರಿಸಿ.",
+    stepsEn: [
+      "1. History tab: all incoming batches & costs",
+      "2. Expiry tab: sell expiring stock first",
+      "3. Movements tab: exact time & stock-after log",
+    ],
+    stepsKn: [
+      "1. History: ಎಲ್ಲಾ ಖರೀದಿ ಲಾಟ್‌ಗಳ ಪಟ್ಟಿ",
+      "2. Expiry: ಎಕ್ಸ್‌ಪೈರಿ ಹತ್ತಿರ ಇರುವ ಸಾಮಾನು",
+      "3. Movements: ನಿಖರ ಸಮಯದೊಂದಿಗೆ ಸ್ಟಾಕ್ ಲೆಕ್ಕ",
+    ],
+    accent: "#f97316",
+    accentSoft: "rgba(249, 115, 22, 0.24)",
+    scene: "stock_tabs_out",
+  },
+  {
+    id: "billing_cart",
+    number: "12",
+    audience: "OWNER",
+    durationSec: 12,
+    titleEn: "Counter Billing: Add Items & Loose Weight",
+    titleKn: "ಕೌಂಟರ್ ಬಿಲ್ಲಿಂಗ್: ಸಾಮಾನು ಮತ್ತು ಲೂಸ್ ತೂಕ",
+    whereToTapEn: "Bottom bar → Billing → Search / Scan → Tap item",
+    whereToTapKn: "ಕೆಳಗಿನ ಬಾರ್ → Billing → ಹುಡುಕಿ / ಸ್ಕ್ಯಾನ್ ಮಾಡಿ",
+    narrationEn:
+      "When a customer is at your counter, tap Billing. Search or scan barcodes. For loose items, enter exact weight or just type '₹50' and the app calculates grams automatically! Even if your internet goes off, billing keeps working smoothly.",
+    narrationKn:
+      "ಗ್ರಾಹಕರು ಕೌಂಟರ್‌ಗೆ ಬಂದಾಗ Billing ಒತ್ತಿ. ಬಾರ್‌ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ಹೆಸರು ಹುಡುಕಿ. ಲೂಸ್ ಸಾಮಾನಿಗೆ ₹50 ಹಾಕಿದರೆ ತಾನಾಗಿಯೇ ಗ್ರಾಂ ಲೆಕ್ಕ ಹಾಕುತ್ತದೆ! ಇಂಟರ್‌ನೆಟ್ ಹೋದರೂ ಬಿಲ್ ನಿಲ್ಲುವುದಿಲ್ಲ.",
+    stepsEn: [
+      "1. Scan barcode or type 2 letters to search",
+      "2. Loose items: sell by weight OR by ₹ amount",
+      "3. Works 100% offline & syncs later",
+    ],
+    stepsKn: [
+      "1. ಸ್ಕ್ಯಾನ್ ಮಾಡಿ ಅಥವಾ ಹೆಸರು ಹುಡುಕಿ ಸೇರಿಸಿ",
+      "2. ಲೂಸ್ ಸಾಮಾನಿಗೆ ತೂಕ ಅಥವಾ ₹ ಮೊತ್ತ ಹಾಕಿ",
+      "3. ಇಂಟರ್‌ನೆಟ್ ಇಲ್ಲದಿದ್ದರೂ ಬಿಲ್ ಆಗುತ್ತದೆ",
     ],
     accent: "#f59e0b",
-    accentSoft: "rgba(245, 158, 11, 0.22)",
+    accentSoft: "rgba(245, 158, 11, 0.24)",
     scene: "billing_cart",
   },
   {
     id: "billing_pay_history",
-    number: "10",
+    number: "13",
     audience: "OWNER",
     durationSec: 12,
-    titleEn: "Payment Choice, Receipt & Bill History",
-    titleKn: "ಹಣದ ವಿಧಾನ, ರಸೀದಿ ಮತ್ತು ಹಳೆ ಬಿಲ್‌ಗಳು",
-    taglineEn: "Cash, UPI, Udhaar, or Split — reprint any old bill",
-    taglineKn: "ನಗದು, UPI, ಉಧಾರ್ ಅಥವಾ ಅರ್ಧ-ಅರ್ಧ — ಹಳೆ ಬಿಲ್ ಮತ್ತೆ ಪ್ರಿಂಟ್",
-    whereToTapEn: "Billing → Pick Cash/UPI/Udhaar/Split → Complete Bill",
-    whereToTapKn: "Billing → Cash/UPI/Udhaar/Split ಆರಿಸಿ → Complete Bill",
+    titleEn: "Counter Payment, Link Customer & Bill History",
+    titleKn: "ಪಾವತಿ ವಿಧಾನ, ಗ್ರಾಹಕರ ಜೋಡಣೆ ಮತ್ತು ಹಳೆ ಬಿಲ್",
+    whereToTapEn: "Billing → Cash / UPI / Udhaar / Split → Complete Bill",
+    whereToTapKn: "Billing → Cash / UPI / Udhaar / Split → Complete",
     narrationEn:
-      "Pick how the customer pays: Cash, UPI, Udhaar, or Split if they pay half now and half later. You can also link the customer's name even for Cash or UPI so it saves in their portal! Tap Complete Bill to print or share, and find every old bill inside Bill History.",
+      "Choose Cash, UPI, Udhaar, or Split (part paid now, rest to Udhaar). Optionally select the customer even on Cash or UPI so every purchase saves in their Customer Portal! Tap Complete Bill to print receipt, and reprint old bills anytime in Bill History.",
     narrationKn:
-      "ಗ್ರಾಹಕರು ಹೇಗೆ ಹಣ ಕೊಡುತ್ತಾರೆ ಆರಿಸಿ: ನಗದು, UPI, ಉಧಾರ್ ಅಥವಾ ಅರ್ಧ-ಅರ್ಧ. ನಗದು/UPI ಗೂ ಗ್ರಾಹಕರ ಹೆಸರು ಜೋಡಿಸಿದರೆ ಅವರ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಸೇವ್ ಆಗುತ್ತದೆ. Complete Bill ಒತ್ತಿದರೆ ರಸೀದಿ ರೆಡಿ, ಹಳೆ ಬಿಲ್‌ಗಳು Bill History ನಲ್ಲಿ ಸಿಗುತ್ತವೆ.",
-    highlightsEn: [
-      "Split payment auto-adds remaining amount to Udhaar",
-      "Link any customer even on Cash/UPI counter sales",
-      "Thermal / A4 printable receipt & Bill History search",
+      "Cash, UPI, Udhaar ಅಥವಾ Split ಆರಿಸಿ. ನಗದು/UPI ಗೂ ಗ್ರಾಹಕರ ಹೆಸರು ಆರಿಸಿದರೆ ಅವರ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಸೇವ್ ಆಗುತ್ತದೆ! 'Complete Bill' ಒತ್ತಿ ರಸೀದಿ ಪ್ರಿಂಟ್ ಮಾಡಿ. ಹಳೆ ಬಿಲ್ Bill History ನಲ್ಲಿ ಸಿಗುತ್ತವೆ.",
+    stepsEn: [
+      "1. Pick Cash, UPI, Udhaar, or Split payment",
+      "2. Optional customer link saves to Portal!",
+      "3. Print receipt or check Bill History anytime",
     ],
-    highlightsKn: [
-      "ಅರ್ಧ-ಅರ್ಧ ಹಣ ಕೊಟ್ಟರೆ ಉಳಿದದ್ದು ತಾನಾಗಿಯೇ ಉಧಾರ್‌ಗೆ ಸೇರುತ್ತದೆ",
-      "ನಗದು/UPI ಬಿಲ್‌ಗಳನ್ನೂ ಗ್ರಾಹಕರ ಖಾತೆಗೆ ಸೇರಿಸಬಹುದು",
-      "ರಸೀದಿ ಪ್ರಿಂಟ್ ಮಾಡಿ ಮತ್ತು ಹಳೆ ಬಿಲ್‌ಗಳನ್ನು ಹುಡುಕಿ",
+    stepsKn: [
+      "1. ನಗದು, UPI, ಉಧಾರ್ ಅಥವಾ Split ಆರಿಸಿ",
+      "2. ಗ್ರಾಹಕರ ಹೆಸರು ಜೋಡಿಸಿ ಪೋರ್ಟಲ್‌ಗೆ ಸೇರಿಸಿ",
+      "3. ರಸೀದಿ ಪ್ರಿಂಟ್ ಮಾಡಿ / Bill History ನೋಡಿ",
     ],
     accent: "#eab308",
-    accentSoft: "rgba(234, 179, 8, 0.22)",
+    accentSoft: "rgba(234, 179, 8, 0.24)",
     scene: "billing_pay_history",
   },
   {
     id: "qr_poster",
-    number: "11",
+    number: "14",
     audience: "OWNER",
-    durationSec: 10,
+    durationSec: 11,
     titleEn: "Print Your Shop QR Code Poster",
     titleKn: "ನಿಮ್ಮ ಅಂಗಡಿಯ QR ಕೋಡ್ ಪೋಸ್ಟರ್ ಪ್ರಿಂಟ್ ಮಾಡಿ",
-    taglineEn: "Paste at counter or share link on WhatsApp",
-    taglineKn: "ಕೌಂಟರ್ ಮೇಲೆ ಅಂಟಿಸಿ ಅಥವಾ WhatsApp ನಲ್ಲಿ ಕಳಿಸಿ",
-    whereToTapEn: "Settings → Top banner 'Printable Shop QR Poster'",
-    whereToTapKn: "Settings → ಮೇಲಿನ 'Printable Shop QR Poster' ಒತ್ತಿ",
+    whereToTapEn: "Settings → 'Printable Shop QR Poster' (/settings/qr)",
+    whereToTapKn: "Settings → 'Printable Shop QR Poster' ಒತ್ತಿ",
     narrationEn:
-      "Go to Settings and tap Printable Shop QR Poster. Print it and stick it right on your counter, or share your shop link in customer WhatsApp groups. Customers just scan and order — they do NOT need to download any app!",
+      "Open Settings and tap Printable Shop QR Poster. Print it on A4 paper and paste it at your counter, or share your shop link on WhatsApp. Customers scan with their normal camera — no app download needed for them!",
     narrationKn:
-      "Settings ಗೆ ಹೋಗಿ 'Printable Shop QR Poster' ಒತ್ತಿ. ಇದನ್ನು ಪ್ರಿಂಟ್ ಮಾಡಿ ಕೌಂಟರ್ ಮೇಲೆ ಅಂಟಿಸಿ ಅಥವಾ WhatsApp ಗ್ರೂಪ್‌ನಲ್ಲಿ ಶೇರ್ ಮಾಡಿ. ಗ್ರಾಹಕರು ಯಾವುದೇ ಆಪ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡದೇ ಆರ್ಡರ್ ಮಾಡಬಹುದು!",
-    highlightsEn: [
-      "Clean A4 poster ready for any printer",
-      "Share your /s/your-shop link on WhatsApp Status",
-      "Pause online orders anytime from Settings",
+      "Settings ಒಳಗೆ 'Printable Shop QR Poster' ಒತ್ತಿ. A4 ಪ್ರಿಂಟ್ ತೆಗೆದು ಕೌಂಟರ್ ಮೇಲೆ ಅಂಟಿಸಿ ಅಥವಾ WhatsApp ನಲ್ಲಿ ಶೇರ್ ಮಾಡಿ. ಗ್ರಾಹಕರಿಗೆ ಯಾವುದೇ ಆಪ್ ಡೌನ್‌ಲೋಡ್ ಬೇಕಿಲ್ಲ!",
+    stepsEn: [
+      "1. Dashboard → 'Shop QR' or Settings → QR Poster",
+      "2. Print A4 poster & stick on counter",
+      "3. Share /s/your-shop link on WhatsApp",
     ],
-    highlightsKn: [
-      "ಯಾವುದೇ ಪ್ರಿಂಟರ್‌ನಲ್ಲಿ A4 ಪೋಸ್ಟರ್ ಪ್ರಿಂಟ್ ಮಾಡಬಹುದು",
-      "ನಿಮ್ಮ ಶಾಪ್ ಲಿಂಕ್ WhatsApp ಸ್ಟೇಟಸ್‌ನಲ್ಲಿ ಹಾಕಿ",
-      "ಬೇಕಾದಾಗ Settings ನಿಂದ ಆನ್‌ಲೈನ್ ಆರ್ಡರ್ ನಿಲ್ಲಿಸಬಹುದು",
+    stepsKn: [
+      "1. Dashboard ನಲ್ಲಿ 'Shop QR' ಒತ್ತಿ",
+      "2. A4 ಪ್ರಿಂಟ್ ತೆಗೆದು ಕೌಂಟರ್ ಮೇಲೆ ಅಂಟಿಸಿ",
+      "3. WhatsApp ಗ್ರೂಪ್‌ನಲ್ಲಿ ಲಿಂಕ್ ಕಳಿಸಿ",
     ],
     accent: "#14b8a6",
-    accentSoft: "rgba(20, 184, 166, 0.22)",
+    accentSoft: "rgba(20, 184, 166, 0.24)",
     scene: "qr_poster",
   },
   {
     id: "customer_scan",
-    number: "12",
+    number: "15",
     audience: "CUSTOMER",
     durationSec: 11,
-    titleEn: "Customer Side: Scan & Pick Items",
+    titleEn: "Customer Side: Scan QR & Browse Shop",
     titleKn: "ಗ್ರಾಹಕರ ಬದಿ: QR ಸ್ಕ್ಯಾನ್ ಮತ್ತು ಸಾಮಾನು ಆರಿಸಿ",
-    taglineEn: "No app download — works straight in phone browser",
-    taglineKn: "ಆಪ್ ಡೌನ್‌ಲೋಡ್ ಬೇಡ — ನೇರವಾಗಿ ಫೋನ್ ಬ್ರೌಸರ್‌ನಲ್ಲಿ",
-    whereToTapEn: "Customer scans QR → Tap '+' on items → Tap 'View Cart'",
-    whereToTapKn: "ಗ್ರಾಹಕರು QR ಸ್ಕ್ಯಾನ್ → '+' ಒತ್ತಿ → 'View Cart' ಒತ್ತಿ",
+    whereToTapEn: "Phone camera scans QR → Tap '+ Add' → 'View Cart'",
+    whereToTapKn: "ಫೋನ್ ಕ್ಯಾಮೆರಾ QR ಸ್ಕ್ಯಾನ್ → '+ Add' → 'View Cart'",
     narrationEn:
-      "Now let's see what your customer sees! They scan your QR with their phone camera. Your shop opens instantly with your chosen 3D theme. They see live in-stock items, selling price, and GST — then tap plus to add items to their cart.",
+      "When a customer scans your QR, your website opens directly in their browser with your 3D background. They see live in-stock items, price, and GST — tap + Add and pick Store Pickup or Home Delivery.",
     narrationKn:
-      "ಈಗ ಗ್ರಾಹಕರಿಗೆ ಏನು ಕಾಣುತ್ತದೆ ನೋಡೋಣ! ಅವರು QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ತಕ್ಷಣ ನಿಮ್ಮ ಅಂಗಡಿ 3D ಥೀಮ್‌ನೊಂದಿಗೆ ತೆರೆಯುತ್ತದೆ. ಸ್ಟಾಕ್ ಇರುವ ಸಾಮಾನು, ಬೆಲೆ ಮತ್ತು GST ನೋಡಿ '+' ಒತ್ತಿ ಬುಟ್ಟಿಗೆ ಸೇರಿಸುತ್ತಾರೆ.",
-    highlightsEn: [
-      "Choose Store Pickup or Home Delivery",
-      "Live Subtotal, GST & Grand Total shown upfront",
-      "Shows customer's previous pending balance if logged in",
+      "ಗ್ರಾಹಕರು QR ಸ್ಕ್ಯಾನ್ ಮಾಡಿದಾಗ ನಿಮ್ಮ ಅಂಗಡಿ 3D ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್‌ನೊಂದಿಗೆ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ. ಸ್ಟಾಕ್, ಬೆಲೆ, GST ನೋಡಿ '+ Add' ಒತ್ತಿ ಪಿಕಪ್ ಅಥವಾ ಹೋಮ್ ಡೆಲಿವರಿ ಆರಿಸುತ್ತಾರೆ.",
+    stepsEn: [
+      "1. Works in any browser — zero app install",
+      "2. Shows live stock, selling price & GST",
+      "3. Choose Store Pickup or Home Delivery",
     ],
-    highlightsKn: [
-      "ಅಂಗಡಿಯಿಂದ ತೆಗೆದುಕೊಳ್ಳುವುದು ಅಥವಾ ಹೋಮ್ ಡೆಲಿವರಿ ಆಯ್ಕೆ",
-      "ಒಟ್ಟು ಮೊತ್ತ ಮತ್ತು GST ಮೊದಲೇ ಸ್ಪಷ್ಟವಾಗಿ ಕಾಣುತ್ತದೆ",
-      "ಲಾಗಿನ್ ಇದ್ದರೆ ಹಳೆ ಉಧಾರ್ ಬಾಕಿಯೂ ಕಾಣುತ್ತದೆ",
+    stepsKn: [
+      "1. ಯಾವುದೇ ಆಪ್ ಬೇಡ, ಬ್ರೌಸರ್‌ನಲ್ಲಿ ತೆರೆಯುತ್ತದೆ",
+      "2. ಲೈವ್ ಸ್ಟಾಕ್, ಬೆಲೆ ಮತ್ತು GST ಕಾಣಿಸುತ್ತದೆ",
+      "3. ಅಂಗಡಿ ಪಿಕಪ್ ಅಥವಾ ಹೋಮ್ ಡೆಲಿವರಿ ಆಯ್ಕೆ",
     ],
     accent: "#8b5cf6",
-    accentSoft: "rgba(139, 92, 246, 0.22)",
+    accentSoft: "rgba(139, 92, 246, 0.24)",
     scene: "customer_scan",
   },
   {
     id: "customer_pay",
-    number: "13",
+    number: "16",
     audience: "CUSTOMER",
     durationSec: 13,
-    titleEn: "Customer Side: 3 Easy Payment Choices",
-    titleKn: "ಗ್ರಾಹಕರ ಬದಿ: ಹಣ ಪಾವತಿಗೆ 3 ಸುಲಭ ಆಯ್ಕೆಗಳು",
-    taglineEn: "Pay UPI + upload screenshot, Cash, or Pay Later",
-    taglineKn: "UPI ಸ್ಕ್ರೀನ್‌ಶಾಟ್, ನಗದು, ಅಥವಾ ಆಮೇಲೆ ಕೊಡುವ ಉಧಾರ್",
-    whereToTapEn: "Checkout → Pick UPI / Cash in Shop / Pay Later → Place Order",
-    whereToTapKn: "ಚೆಕ್‌ಔಟ್ → UPI / Cash / Pay Later ಆರಿಸಿ → Place Order",
+    titleEn: "Customer Side: 3 Payment Choices + Proof",
+    titleKn: "ಗ್ರಾಹಕರ ಬದಿ: 3 ಪಾವತಿ ಆಯ್ಕೆಗಳು + ಸ್ಕ್ರೀನ್‌ಶಾಟ್",
+    whereToTapEn: "Checkout → UPI / Cash in Shop / Pay Later",
+    whereToTapKn: "ಚೆಕ್‌ಔಟ್ → UPI / Cash / Pay Later ಆರಿಸಿ",
     narrationEn:
-      "At checkout, customers get three clear choices. Option 1: Pay Now by UPI and upload their payment screenshot straight to you. Option 2: Pay Cash in Shop when picking up. Option 3: Pay Later and add to their Ledger balance.",
+      "Customers see the exact GST total and previous balance, then pick 1 of 3 choices: Pay Now by UPI and upload their payment screenshot privately to you, Pay Cash in Shop, or Pay Later to add to their Ledger.",
     narrationKn:
-      "ಚೆಕ್‌ಔಟ್‌ನಲ್ಲಿ 3 ಸುಲಭ ಆಯ್ಕೆ ಇರುತ್ತವೆ. 1: ಈಗಲೇ UPI ಮಾಡಿ ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅಪ್‌ಲೋಡ್ ಮಾಡುವುದು. 2: ಅಂಗಡಿಗೆ ಬಂದು ನಗದು ಕೊಡುವುದು. 3: ಈಗ ತೆಗೆದುಕೊಂಡು ಉಧಾರ್ ಖಾತೆಗೆ ಸೇರಿಸುವುದು.",
-    highlightsEn: [
-      "UPI screenshot goes privately to owner ONLY",
-      "Never marks paid automatically until owner confirms!",
-      "Pay Later requires customer's registered account",
+      "ಗ್ರಾಹಕರಿಗೆ GST ಒಟ್ಟು ಮೊತ್ತ ಮತ್ತು ಹಳೆ ಬಾಕಿ ಕಾಣುತ್ತದೆ. 3 ಆಯ್ಕೆಗಳಿವೆ: 1) ಈಗಲೇ UPI + ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಅಪ್‌ಲೋಡ್, 2) ಅಂಗಡಿಯಲ್ಲಿ ನಗದು, 3) ಆಮೇಲೆ ಕೊಡುವ ಉಧಾರ್ (Ledger).",
+    stepsEn: [
+      "1. UPI: upload screenshot (only owner sees it!)",
+      "2. Cash in Shop: pay at pickup counter",
+      "3. Pay Later: adds to Ledger (registered users)",
     ],
-    highlightsKn: [
-      "UPI ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಕೇವಲ ಅಂಗಡಿ ಮಾಲೀಕರಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ",
-      "ಮಾಲೀಕರು ಚೆಕ್ ಮಾಡಿ OK ಅಂದ ನಂತರವೇ Paid ಆಗುತ್ತದೆ",
-      "Pay Later ಆಯ್ಕೆಗೆ ಗ್ರಾಹಕರ ಖಾತೆ ಬೇಕು",
+    stepsKn: [
+      "1. UPI ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಮಾಲೀಕರಿಗೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ",
+      "2. ನಗದು: ಅಂಗಡಿಗೆ ಬಂದಾಗ ಪಾವತಿ ಮಾಡಿ",
+      "3. ಉಧಾರ್: ಲೆಡ್ಜರ್ ಖಾತೆಗೆ ಸೇರುತ್ತದೆ",
     ],
     accent: "#a855f7",
-    accentSoft: "rgba(168, 85, 247, 0.22)",
+    accentSoft: "rgba(168, 85, 247, 0.24)",
     scene: "customer_pay",
   },
   {
     id: "customer_portal",
-    number: "14",
+    number: "17",
     audience: "CUSTOMER",
     durationSec: 13,
-    titleEn: "Customer Portal: @username & Live Tracking",
-    titleKn: "ಗ್ರಾಹಕರ ಪೋರ್ಟಲ್: @username ಮತ್ತು ಲೈವ್ ಸ್ಟೇಟಸ್",
-    taglineEn: "Every online AND offline customer gets a portal automatically",
-    taglineKn: "ಆನ್‌ಲೈನ್ ಮತ್ತು ಆಫ್‌ಲೈನ್ ಇಬ್ಬರಿಗೂ ತಾನಾಗಿಯೇ ಖಾತೆ",
-    whereToTapEn: "Storefront top → Tap 'My Account' (or open /s/shop/account)",
-    whereToTapKn: "ಮೇಲ್ಭಾಗದಲ್ಲಿ 'My Account' ಒತ್ತಿ (/s/shop/account)",
+    titleEn: "Customer Portal: @username & Live Tracker",
+    titleKn: "ಗ್ರಾಹಕರ ಪೋರ್ಟಲ್: @username ಮತ್ತು ಲೈವ್ ಟ್ರ್ಯಾಕರ್",
+    whereToTapEn: "Storefront top → Tap 'My Account' (/s/shop/account)",
+    whereToTapKn: "ಮೇಲ್ಭಾಗದಲ್ಲಿ 'My Account' ಒತ್ತಿ",
     narrationEn:
-      "Every customer — even someone who only bought offline — automatically gets a unique username like @ramesh_9845. Inside My Account they can track live order status, see every past bill, check payments, and see their exact due balance. Your buy price and profit are NEVER shown!",
+      "Every customer — online AND offline — automatically gets a unique username like @ramesh_9845. Inside My Account they track live order status, past bills, payments, and balance. Owner's buy price and profit are NEVER shown!",
     narrationKn:
-      "ಆನ್‌ಲೈನ್ ಅಥವಾ ಆಫ್‌ಲೈನ್ — ಪ್ರತಿಯೊಬ್ಬ ಗ್ರಾಹಕರಿಗೂ @ramesh_9845 ರೀತಿಯ ವಿಶೇಷ ಯೂಸರ್‌ನೇಮ್ ಸಿಗುತ್ತದೆ. ಅವರು ಆರ್ಡರ್ ಸ್ಟೇಟಸ್, ಹಳೆ ಬಿಲ್ ಮತ್ತು ಉಧಾರ್ ಬಾಕಿ ನೋಡಬಹುದು. ಆದರೆ ನಿಮ್ಮ ಖರೀದಿ ಬೆಲೆ ಮತ್ತು ಲಾಭ ಎಂದಿಗೂ ಕಾಣಿಸುವುದಿಲ್ಲ!",
-    highlightsEn: [
-      "Live status: Placed → Accepted → Ready → Completed",
-      "All past bills show Previous + New Balance clearly",
-      "100% private: zero buy price or profit exposed",
+      "ಆನ್‌ಲೈನ್ ಮತ್ತು ಆಫ್‌ಲೈನ್ — ಪ್ರತಿಯೊಬ್ಬ ಗ್ರಾಹಕರಿಗೂ @ramesh_9845 ರೀತಿ ಯೂಸರ್‌ನೇಮ್ ತಾನಾಗಿಯೇ ಸಿಗುತ್ತದೆ. ಲೈವ್ ಆರ್ಡರ್ ಸ್ಟೇಟಸ್, ಬಿಲ್, ಬಾಕಿ ನೋಡಬಹುದು. ಮಾಲೀಕರ ಖರೀದಿ ಬೆಲೆ/ಲಾಭ ಎಂದಿಗೂ ಕಾಣಿಸಲ್ಲ!",
+    stepsEn: [
+      "1. Auto @username for every buyer (online & offline)",
+      "2. Live order tracker: Placed → Accepted → Ready",
+      "3. Zero buy price or profit ever visible",
     ],
-    highlightsKn: [
-      "ಲೈವ್ ಸ್ಟೇಟಸ್: ಬಂತು → ಒಪ್ಪಿದೆವು → ರೆಡಿ → ಮುಗಿಯಿತು",
-      "ಬಿಲ್‌ನಲ್ಲಿ ಹಳೆ ಬಾಕಿ + ಹೊಸ ಬಾಕಿ ಸ್ಪಷ್ಟವಾಗಿ ಇರುತ್ತದೆ",
-      "ಪೂರ್ತಿ ಸುರಕ್ಷಿತ: ಖರೀದಿ ಬೆಲೆ ಅಥವಾ ಲಾಭ ಕಾಣಿಸಲ್ಲ",
+    stepsKn: [
+      "1. ಆನ್‌ಲೈನ್/ಆಫ್‌ಲೈನ್ ಎಲ್ಲರಿಗೂ @username",
+      "2. ಲೈವ್ ಸ್ಟೇಟಸ್: ಬಂತು → ಒಪ್ಪಿದೆವು → ರೆಡಿ",
+      "3. ಖರೀದಿ ಬೆಲೆ/ಲಾಭ ಪೂರ್ತಿ ರಹಸ್ಯವಾಗಿರುತ್ತದೆ",
     ],
     accent: "#ec4899",
-    accentSoft: "rgba(236, 72, 153, 0.22)",
+    accentSoft: "rgba(236, 72, 153, 0.24)",
     scene: "customer_portal",
   },
   {
     id: "owner_qr_orders",
-    number: "15",
+    number: "18",
     audience: "OWNER",
     durationSec: 12,
-    titleEn: "Owner Side: Accepting Online QR Orders",
-    titleKn: "ಮಾಲೀಕರ ಬದಿ: ಆನ್‌ಲೈನ್ QR ಆರ್ಡರ್ ನೋಡುವುದು",
-    taglineEn: "Live sound alert & private UPI screenshot check",
-    taglineKn: "ಲೈವ್ ಸೌಂಡ್ ಅಲರ್ಟ್ ಮತ್ತು UPI ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಚೆಕ್",
-    whereToTapEn: "Bottom bar → Orders → Tap 'View Payment Screenshot' → Accept",
-    whereToTapKn: "ಕೆಳಗಿನ ಬಾರ್ → Orders → 'View Screenshot' → Accept ಒತ್ತಿ",
+    titleEn: "Owner Orders: Live Alert & Screenshot Check",
+    titleKn: "ಆರ್ಡರ್ ಡೆಸ್ಕ್: ಲೈವ್ ಅಲರ್ಟ್ ಮತ್ತು ಸ್ಕ್ರೀನ್‌ಶಾಟ್",
+    whereToTapEn: "Orders → 'View Payment Screenshot' → Mark Paid → Ready",
+    whereToTapKn: "Orders → 'View Screenshot' → Mark Paid → Ready",
     narrationEn:
-      "When a customer orders online, your Orders tab alerts you immediately with a badge. If they uploaded a UPI screenshot, tap View Payment Screenshot, verify the money actually arrived in your bank app, and then tap Mark Paid, Accept, and Ready!",
+      "Open Orders whenever a new order alert rings. If the customer sent a UPI screenshot, tap View Payment Screenshot, verify money actually reached your bank app, then tap Mark Paid, Accept, and Ready! The customer sees every update live.",
     narrationKn:
-      "ಗ್ರಾಹಕರು ಆರ್ಡರ್ ಮಾಡಿದ ತಕ್ಷಣ ನಿಮ್ಮ Orders ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಅಲರ್ಟ್ ಬರುತ್ತದೆ. ಅವರು UPI ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಕಳಿಸಿದ್ದರೆ ತೆರೆದು ನೋಡಿ, ನಿಮ್ಮ ಬ್ಯಾಂಕ್‌ನಲ್ಲಿ ಹಣ ಬಂದಿದೆಯೇ ಖಚಿತಪಡಿಸಿಕೊಂಡು Mark Paid, Accept ಮತ್ತು Ready ಒತ್ತಿ!",
-    highlightsEn: [
-      "Live badge + sound alert when new order arrives",
-      "Screenshots stay private inside owner portal only",
-      "Customer sees every status update automatically",
+      "ಹೊಸ ಆರ್ಡರ್ ಬಂದಾಗ Orders ತೆರೆಯಿರಿ. UPI ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಇದ್ದರೆ ತೆರೆದು ನಿಮ್ಮ ಬ್ಯಾಂಕ್ ಆಪ್‌ನಲ್ಲಿ ಹಣ ಬಂದಿದೆಯೇ ಚೆಕ್ ಮಾಡಿ Mark Paid, Accept ಮತ್ತು Ready ಒತ್ತಿ! ಗ್ರಾಹಕರ ಫೋನ್‌ನಲ್ಲಿ ತಕ್ಷಣ ಅಪ್‌ಡೇಟ್ ಆಗುತ್ತದೆ.",
+    stepsEn: [
+      "1. Always verify UPI in your bank app first!",
+      "2. Screenshots are private to owner only",
+      "3. Customer sees status change immediately",
     ],
-    highlightsKn: [
-      "ಹೊಸ ಆರ್ಡರ್ ಬಂದ ತಕ್ಷಣ ಲೈವ್ ಅಲರ್ಟ್ ಮತ್ತು ಶಬ್ದ",
-      "ಸ್ಕ್ರೀನ್‌ಶಾಟ್‌ಗಳು ಕೇವಲ ಮಾಲೀಕರಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತವೆ",
-      "ನೀವು ಅಪ್‌ಡೇಟ್ ಮಾಡಿದ ತಕ್ಷಣ ಗ್ರಾಹಕರಿಗೆ ಕಾಣಿಸುತ್ತದೆ",
+    stepsKn: [
+      "1. UPI ಹಣ ಬ್ಯಾಂಕ್ ಆಪ್‌ನಲ್ಲಿ ಚೆಕ್ ಮಾಡಿದ ಮೇಲೆಯೇ Paid ಒತ್ತಿ",
+      "2. ಸ್ಕ್ರೀನ್‌ಶಾಟ್ ಮಾಲೀಕರಿಗೆ ಮಾತ್ರ ಕಾಣಿಸುತ್ತದೆ",
+      "3. ಗ್ರಾಹಕರಿಗೆ ಲೈವ್ ಸ್ಟೇಟಸ್ ತಕ್ಷಣ ತಲುಪುತ್ತದೆ",
     ],
     accent: "#0284c7",
-    accentSoft: "rgba(2, 132, 199, 0.22)",
+    accentSoft: "rgba(2, 132, 199, 0.24)",
     scene: "owner_qr_orders",
   },
   {
     id: "owner_phone_orders",
-    number: "16",
+    number: "19",
     audience: "OWNER",
     durationSec: 12,
-    titleEn: "Orders for Customers Without Smartphones",
-    titleKn: "ಸ್ಮಾರ್ಟ್‌ಫೋನ್ ಇಲ್ಲದವರಿಗೆ ಫೋನ್ / ಅಂಗಡಿ ಆರ್ಡರ್",
-    taglineEn: "Phone calls & walk-ins use the exact same pipeline",
-    taglineKn: "ಫೋನ್ ಕಾಲ್ ಅಥವಾ ಅಂಗಡಿ ಆರ್ಡರ್ ಒಂದೇ ಸಿಸ್ಟಮ್‌ನಲ್ಲಿ",
-    whereToTapEn: "Orders → Top button '+ New Phone / Walk-in Order'",
-    whereToTapKn: "Orders → ಮೇಲಿನ '+ New Phone / Walk-in Order' ಒತ್ತಿ",
+    titleEn: "Phone Call & Walk-in Orders (No Smartphone)",
+    titleKn: "ಸ್ಮಾರ್ಟ್‌ಫೋನ್ ಇಲ್ಲದವರಿಗೆ ಫೋನ್ / ವಾಕ್-ಇನ್ ಆರ್ಡರ್",
+    whereToTapEn: "Orders → '+ New Phone / Walk-in Order'",
+    whereToTapKn: "Orders → '+ New Phone / Walk-in Order' ಒತ್ತಿ",
     narrationEn:
-      "Many regular customers don't have smartphones — they just call you or visit the shop. Tap New Phone or Walk-in Order, pick the customer or type their name and number, add items, and save! Stock deducts and their portal @username is created automatically.",
+      "Customer has no smartphone? Just tap + New Phone / Walk-in Order inside Orders! Pick Phone Call or Walk-in, enter name and mobile, add items, and save. Stock deducts instantly and their portal @username is created automatically.",
     narrationKn:
-      "ಸ್ಮಾರ್ಟ್‌ಫೋನ್ ಇಲ್ಲದ ಗ್ರಾಹಕರು ಫೋನ್ ಮಾಡಿ ಆರ್ಡರ್ ಕೊಟ್ಟರೆ, '+ New Phone / Walk-in Order' ಒತ್ತಿ. ಹೆಸರು, ನಂಬರ್ ಮತ್ತು ಸಾಮಾನು ಸೇರಿಸಿ ಸೇವ್ ಮಾಡಿ. ಸ್ಟಾಕ್ ಕಡಿಮೆ ಆಗುತ್ತದೆ ಮತ್ತು ಅವರಿಗೂ @username ತಾನಾಗಿಯೇ ಸಿಗುತ್ತದೆ!",
-    highlightsEn: [
-      "Works even when online QR ordering is paused",
-      "Pick Phone Call or Walk-in Shop Order",
-      "Auto-adds offline customer to Customer Portal",
+      "ಗ್ರಾಹಕರ ಬಳಿ ಸ್ಮಾರ್ಟ್‌ಫೋನ್ ಇಲ್ಲವೇ? Orders ಒಳಗೆ '+ New Phone / Walk-in Order' ಒತ್ತಿ! ಫೋನ್ ಕಾಲ್ ಅಥವಾ ವಾಕ್-ಇನ್ ಆರಿಸಿ, ಹೆಸರು ಮತ್ತು ನಂಬರ್ ಹಾಕಿ, ಸಾಮಾನು ಸೇರಿಸಿ ಸೇವ್ ಮಾಡಿ. ಸ್ಟಾಕ್ ಕಡಿಮೆ ಆಗಿ ಪೋರ್ಟಲ್ ಖಾತೆ ತಾನಾಗಿಯೇ ಆಗುತ್ತದೆ.",
+    stepsEn: [
+      "1. Pick 'Phone Call Order' or 'Walk-in Shop Order'",
+      "2. Works even if QR online orders are paused",
+      "3. Auto-adds customer to Customer Portal",
     ],
-    highlightsKn: [
-      "ಆನ್‌ಲೈನ್ ಆರ್ಡರ್ ನಿಲ್ಲಿಸಿದ್ದರೂ ಇದು ಕೆಲಸ ಮಾಡುತ್ತದೆ",
-      "ಫೋನ್ ಕಾಲ್ ಅಥವಾ ವಾಕ್-ಇನ್ ಆರ್ಡರ್ ಆಯ್ಕೆ ಇದೆ",
-      "ಆಫ್‌ಲೈನ್ ಗ್ರಾಹಕರು ತಾನಾಗಿಯೇ ಪೋರ್ಟಲ್‌ಗೆ ಸೇರುತ್ತಾರೆ",
+    stepsKn: [
+      "1. ಫೋನ್ ಕಾಲ್ ಅಥವಾ ವಾಕ್-ಇನ್ ಆರ್ಡರ್ ಆರಿಸಿ",
+      "2. QR ಆರ್ಡರ್ ನಿಲ್ಲಿಸಿದ್ದರೂ ಇದು ಕೆಲಸ ಮಾಡುತ್ತದೆ",
+      "3. ಗ್ರಾಹಕರು ತಾನಾಗಿಯೇ ಪೋರ್ಟಲ್‌ಗೆ ಸೇರುತ್ತಾರೆ",
     ],
     accent: "#0d9488",
-    accentSoft: "rgba(13, 148, 136, 0.22)",
+    accentSoft: "rgba(13, 148, 136, 0.24)",
     scene: "owner_phone_orders",
   },
   {
     id: "dual_bills",
-    number: "17",
+    number: "20",
     audience: "OWNER",
     durationSec: 13,
     titleEn: "Complete Order → Auto Stock + Dual Bills",
-    titleKn: "ಆರ್ಡರ್ ಪೂರ್ಣ → ಆಟೋ ಸ್ಟಾಕ್ + 2 ಬಿಲ್‌ಗಳು",
-    taglineEn: "1 Customer Bill to share + 1 Private Profit Bill for you",
-    taglineKn: "1 ಗ್ರಾಹಕರಿಗೆ ಕಳಿಸುವ ಬಿಲ್ + 1 ನಿಮ್ಮ ಖಾಸಗಿ ಲಾಭದ ಬಿಲ್",
+    titleKn: "ಆರ್ಡರ್ ಮುಗಿಸಿ → ಆಟೋ ಸ್ಟಾಕ್ + 2 ಬಿಲ್‌ಗಳು",
     whereToTapEn: "Orders → Tap 'Complete & Generate Bills'",
     whereToTapKn: "Orders → 'Complete & Generate Bills' ಒತ್ತಿ",
     narrationEn:
-      "When the order is handed over, tap Complete and Generate Bills. Stock updates automatically with zero double deduction. You instantly get two tabs: Bill 1 is the clean Customer Bill with previous plus new balance to share on WhatsApp. Bill 2 is your private Owner Profit Bill showing exact profit on every item!",
+      "Hand over the items and tap Complete & Generate Bills. Stock updates with zero double deduction. You get 2 tabs: Customer Bill (with previous + new balance to share on WhatsApp) and Owner Profit Bill (private: cost, sell, GST & net profit per item!).",
     narrationKn:
-      "ಸಾಮಾನು ಕೊಟ್ಟ ನಂತರ 'Complete & Generate Bills' ಒತ್ತಿ. ಸ್ಟಾಕ್ ಸರಿಯಾಗಿ ಕಡಿಮೆ ಆಗುತ್ತದೆ. ತಕ್ಷಣ 2 ಬಿಲ್ ಸಿಗುತ್ತವೆ: 1) ಹಳೆ ಮತ್ತು ಹೊಸ ಬಾಕಿ ಇರುವ ಗ್ರಾಹಕರ ಬಿಲ್ (WhatsApp ಕಳಿಸಲು). 2) ನಿಮ್ಮ ಖಾಸಗಿ ಲಾಭದ ಬಿಲ್!",
-    highlightsEn: [
-      "Customer Bill: items, GST, Prev → New Balance",
-      "Owner Profit Bill: buy, sell, margin % & net profit",
-      "Udhaar ledger updates automatically on Pay Later",
+      "ಸಾಮಾನು ಕೊಟ್ಟ ಮೇಲೆ 'Complete & Generate Bills' ಒತ್ತಿ. 2 ಬಿಲ್‌ಗಳು ಸಿಗುತ್ತವೆ: 1) ಹಳೆ ಮತ್ತು ಹೊಸ ಬಾಕಿ ಇರುವ ಗ್ರಾಹಕರ ಬಿಲ್ (WhatsApp ಕಳಿಸಿ). 2) ನಿಮ್ಮ ಖಾಸಗಿ ಲಾಭದ ಬಿಲ್ (ಖರೀದಿ, ಮಾರಾಟ, GST ಮತ್ತು ಲಾಭ!).",
+    stepsEn: [
+      "1. Customer Bill: safe to print / WhatsApp",
+      "2. Owner Profit Bill: private exact profit/item",
+      "3. Pay Later updates Udhaar ledger atomically",
     ],
-    highlightsKn: [
-      "ಗ್ರಾಹಕರ ಬಿಲ್: ಸಾಮಾನು, GST, ಹಳೆ → ಹೊಸ ಬಾಕಿ",
-      "ಲಾಭದ ಬಿಲ್: ಖರೀದಿ, ಮಾರಾಟ, ಮಾರ್ಜಿನ್ % ಮತ್ತು ಲಾಭ",
-      "Pay Later ಇದ್ದರೆ ಉಧಾರ್ ಲೆಕ್ಕ ತಾನಾಗಿಯೇ ಅಪ್‌ಡೇಟ್",
+    stepsKn: [
+      "1. ಗ್ರಾಹಕರ ಬಿಲ್: WhatsApp / ಪ್ರಿಂಟ್ ಕಳಿಸಿ",
+      "2. ಲಾಭದ ಬಿಲ್: ಪ್ರತಿ ಸಾಮಾನಿನ ಖಾಸಗಿ ಲಾಭ",
+      "3. Pay Later ಇದ್ದರೆ ಉಧಾರ್ ಲೆಕ್ಕ ತಾನಾಗಿಯೇ ಅಪ್‌ಡೇಟ್",
     ],
     accent: "#10b981",
-    accentSoft: "rgba(16, 185, 129, 0.22)",
+    accentSoft: "rgba(16, 185, 129, 0.24)",
     scene: "dual_bills",
   },
   {
     id: "udhaar_360",
-    number: "18",
+    number: "21",
     audience: "OWNER",
     durationSec: 14,
-    titleEn: "Udhaar 360°: Live Balances & Full History",
-    titleKn: "ಉಧಾರ್ 360°: ಲೈವ್ ಬಾಕಿ ಮತ್ತು ಪೂರ್ತಿ ಇತಿಹಾಸ",
-    taglineEn: "Every customer's purchases, payments & dues in one tap",
-    taglineKn: "ಪ್ರತಿ ಗ್ರಾಹಕರ ಖರೀದಿ, ಪಾವತಿ ಮತ್ತು ಬಾಕಿ ಒಂದೇ ಟ್ಯಾಪ್‌ನಲ್ಲಿ",
-    whereToTapEn: "Bottom bar → Udhaar → Tap any customer row",
+    titleEn: "Udhaar 360°: Live Total & Full History",
+    titleKn: "ಉಧಾರ್ 360°: ಒಟ್ಟು ಬಾಕಿ ಮತ್ತು ಪೂರ್ತಿ ಇತಿಹಾಸ",
+    whereToTapEn: "Bottom bar → Udhaar → Tap any customer name",
     whereToTapKn: "ಕೆಳಗಿನ ಬಾರ್ → Udhaar → ಯಾವುದೇ ಗ್ರಾಹಕರ ಹೆಸರು ಒತ್ತಿ",
     narrationEn:
-      "Tap Udhaar to immediately see the total pending money from ALL customers at the very top. Below it, tap any customer to open their complete timeline — every bill, order, payment, and adjustment with exact date and time. Record payments in Cash or UPI with instant live balance updates and send WhatsApp reminders in one tap!",
+      "Open Udhaar to see live Total Present Balance Due across ALL customers right on top. Tap any customer for 4 tabs: All History (bills, orders & payments together), Pay & Ledger, Bills, and Orders. Record Cash/UPI payment for instant update, send WhatsApp reminder, or Share Portal!",
     narrationKn:
-      "Udhaar ಒತ್ತಿದ ತಕ್ಷಣ ಮೇಲ್ಭಾಗದಲ್ಲಿ ಎಲ್ಲಾ ಗ್ರಾಹಕರಿಂದ ಬರಬೇಕಾದ ಒಟ್ಟು ಬಾಕಿ ಕಾಣಿಸುತ್ತದೆ. ಕೆಳಗೆ ಯಾರ ಹೆಸರಾದರೂ ಒತ್ತಿದರೆ ಅವರ ಪೂರ್ತಿ ಬಿಲ್, ಆರ್ಡರ್ ಮತ್ತು ಹಣದ ಇತಿಹಾಸ ಬರುತ್ತದೆ. ನಗದು/UPI ಪಾವತಿ ಸೇರಿಸಿ, 1 ಟ್ಯಾಪ್‌ನಲ್ಲಿ WhatsApp ರಿಮೈಂಡರ್ ಕಳಿಸಿ!",
-    highlightsEn: [
-      "Top banner shows live Total Due across ALL customers",
-      "4 tabs: All History · Pay & Ledger · Bills · Orders",
-      "1-tap WhatsApp Reminder & Share Portal button",
+      "Udhaar ಒತ್ತಿದರೆ ಮೇಲೆಯೇ ಎಲ್ಲಾ ಗ್ರಾಹಕರಿಂದ ಬರಬೇಕಾದ ಒಟ್ಟು ಬಾಕಿ ಕಾಣಿಸುತ್ತದೆ. ಯಾರ ಹೆಸರಾದರೂ ಒತ್ತಿ 4 ಟ್ಯಾಬ್ ನೋಡಿ: ಪೂರ್ತಿ ಇತಿಹಾಸ, ಪಾವತಿ/ಲೆಡ್ಜರ್, ಬಿಲ್ ಮತ್ತು ಆರ್ಡರ್. 1 ಟ್ಯಾಪ್‌ನಲ್ಲಿ WhatsApp ರಿಮೈಂಡರ್ ಕಳಿಸಿ!",
+    stepsEn: [
+      "1. Top hero card: live Total Due (all customers)",
+      "2. Tap name → All History · Pay · Bills · Orders",
+      "3. One-tap WhatsApp Reminder & Share Portal",
     ],
-    highlightsKn: [
-      "ಮೇಲೆ ಎಲ್ಲಾ ಗ್ರಾಹಕರ ಒಟ್ಟು ಲೈವ್ ಬಾಕಿ ಕಾಣಿಸುತ್ತದೆ",
-      "4 ಟ್ಯಾಬ್‌ಗಳು: ಪೂರ್ತಿ ಇತಿಹಾಸ · ಪಾವತಿ · ಬಿಲ್ · ಆರ್ಡರ್",
-      "1 ಟ್ಯಾಪ್‌ನಲ್ಲಿ WhatsApp ರಿಮೈಂಡರ್ ಮತ್ತು ಪೋರ್ಟಲ್ ಲಿಂಕ್",
+    stepsKn: [
+      "1. ಮೇಲೆ: ಎಲ್ಲಾ ಗ್ರಾಹಕರ ಒಟ್ಟು ಲೈವ್ ಬಾಕಿ",
+      "2. ಹೆಸರು ಒತ್ತಿ: ಇತಿಹಾಸ · ಪಾವತಿ · ಬಿಲ್ · ಆರ್ಡರ್",
+      "3. WhatsApp ರಿಮೈಂಡರ್ ಮತ್ತು ಪೋರ್ಟಲ್ ಲಿಂಕ್ ಶೇರ್",
     ],
     accent: "#f43f5e",
-    accentSoft: "rgba(244, 63, 94, 0.22)",
+    accentSoft: "rgba(244, 63, 94, 0.24)",
     scene: "udhaar_360",
   },
   {
-    id: "reports_profit",
-    number: "19",
+    id: "reports_settings",
+    number: "22",
     audience: "OWNER",
-    durationSec: 13,
-    titleEn: "Reports: Profit, Loss Alert, Stock Log & Export",
-    titleKn: "ರಿಪೋರ್ಟ್ಸ್: ಲಾಭ, ನಷ್ಟದ ಎಚ್ಚರಿಕೆ ಮತ್ತು ಸ್ಟಾಕ್ ಲಾಗ್",
-    taglineEn: "Any date range — complete transparency for every rupee",
-    taglineKn: "ಯಾವುದೇ ದಿನಾಂಕ ಆರಿಸಿ — ಪ್ರತಿ ರೂಪಾಯಿಯ ಪೂರ್ತಿ ಲೆಕ್ಕ",
-    whereToTapEn: "Menu → Reports → Pick Date Range → Customers / Stock Log",
-    whereToTapKn: "ಮೆನು → Reports → ದಿನಾಂಕ ಆರಿಸಿ → Customers / Stock Log",
+    durationSec: 14,
+    titleEn: "Reports, Loss Alert, Staff, UPI Plan & 3D Themes",
+    titleKn: "ರಿಪೋರ್ಟ್ಸ್, ನಷ್ಟದ ಎಚ್ಚರಿಕೆ, ಸಿಬ್ಬಂದಿ, 3D ಥೀಮ್",
+    whereToTapEn: "Menu → Reports   |   Menu → Settings",
+    whereToTapKn: "ಮೆನು → Reports   |   ಮೆನು → Settings",
     narrationEn:
-      "Open Reports to pick Today, 1 Month, 1 Year, or any custom date and time. See total sales, GST, cost, and net profit. Check the Customers tab for profit per customer, Stock Log for every item movement with exact time, and watch for red Loss Alerts so you never sell below cost. Export to Excel or CSV anytime!",
+      "In Reports, pick Today, 1 Month, 1 Year, or Custom dates to see exact profit per customer, Stock Log with timestamps, red Loss Alerts, CSV export, and Refer on WhatsApp. In Settings, add Staff, renew ₹199/mo (only ₹6/day — less than a cup of tea!) by UPI QR, link optional IoT alert scale, and pick from 10 3D animated backgrounds!",
     narrationKn:
-      "Reports ನಲ್ಲಿ ಇವತ್ತು, 1 ತಿಂಗಳು, 1 ವರ್ಷ ಅಥವಾ ಯಾವುದೇ ದಿನಾಂಕ ಆರಿಸಿ ಒಟ್ಟು ಮಾರಾಟ, GST ಮತ್ತು ಲಾಭ ನೋಡಿ. Customers ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಪ್ರತಿ ಗ್ರಾಹಕರ ಲಾಭ, Stock Log ನಲ್ಲಿ ಪ್ರತಿ ಸ್ಟಾಕ್ ಬದಲಾವಣೆ, ಮತ್ತು ನಷ್ಟ ತಡೆಯಲು ಕೆಂಪು Loss Alert ಸಿಗುತ್ತದೆ!",
-    highlightsEn: [
-      "Exact Ordered At & Updated At timestamps everywhere",
-      "Red Loss Alert highlights any bill sold below cost",
-      "Export saved history + Refer friends on WhatsApp!",
+      "Reports ನಲ್ಲಿ ಯಾವುದೇ ದಿನಾಂಕ ಆರಿಸಿ ಪ್ರತಿ ಗ್ರಾಹಕರ ಲಾಭ, ಸ್ಟಾಕ್ ಲಾಗ್, ಕೆಂಪು Loss Alert ಮತ್ತು Excel/CSV ಪಡೆಯಿರಿ. Settings ನಲ್ಲಿ ಸಿಬ್ಬಂದಿ ಸೇರಿಸಿ, ₹199/ತಿಂಗಳು (ದಿನಕ್ಕೆ ಕೇವಲ ₹6 — ಚಹಾಗಿಂತಲೂ ಕಡಿಮೆ!) UPI QR ನವೀಕರಣ ಮಾಡಿ ಮತ್ತು 10 ಅದ್ಭುತ 3D ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಆರಿಸಿ!",
+    stepsEn: [
+      "1. Reports: Profit, Customers, Stock Log & Loss Alert",
+      "2. Settings: Staff, ₹199/mo (only ₹6/day ☕) & IoT",
+      "3. Top 10 live 3D Themes + Refer on WhatsApp!",
     ],
-    highlightsKn: [
-      "ಪ್ರತಿ ಆರ್ಡರ್ ಮತ್ತು ಅಪ್‌ಡೇಟ್ ಆದ ನಿಖರ ಸಮಯ ಇರುತ್ತದೆ",
-      "ಖರೀದಿಗಿಂತ ಕಡಿಮೆ ಬೆಲೆಗೆ ಮಾರಿದರೆ ಕೆಂಪು ಎಚ್ಚರಿಕೆ",
-      "Excel/CSV ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ ಮತ್ತು ಸ್ನೇಹಿತರಿಗೆ ಶೇರ್ ಮಾಡಿ!",
-    ],
-    accent: "#f59e0b",
-    accentSoft: "rgba(245, 158, 11, 0.22)",
-    scene: "reports_profit",
-  },
-  {
-    id: "settings_themes_cta",
-    number: "20",
-    audience: "INTRO",
-    durationSec: 13,
-    titleEn: "Settings, Staff, 10 3D Themes & Start Free!",
-    titleKn: "ಸೆಟ್ಟಿಂಗ್ಸ್, ಸಿಬ್ಬಂದಿ, 10 3D ಥೀಮ್‌ಗಳು ಮತ್ತು ಶುರು ಮಾಡಿ!",
-    taglineEn: "Full control in your hands — ₹299/month per shop",
-    taglineKn: "ಪೂರ್ತಿ ನಿಯಂತ್ರಣ ನಿಮ್ಮ ಕೈಯಲ್ಲಿ — ತಿಂಗಳಿಗೆ ₹299 ಮಾತ್ರ",
-    whereToTapEn: "Menu → Settings → Themes / Staff / Plan Renewal / IoT Scale",
-    whereToTapKn: "ಮೆನು → Settings → 3D ಥೀಮ್ / ಸಿಬ್ಬಂದಿ / ಪ್ಲಾನ್ / ಸ್ಕೇಲ್",
-    narrationEn:
-      "Inside Settings, add staff helpers, switch your shop type, toggle GST-inclusive prices, or renew ₹299 per month using UPI QR. Make your shop shine with 10 smooth 3D animated backgrounds like Liquid Silk, Aurora Borealis, and Royal Saffron. Grocery and wholesale shops can also link an IoT weight scale for low-stock alerts only. Start free today!",
-    narrationKn:
-      "Settings ನಲ್ಲಿ ಸಿಬ್ಬಂದಿ ಸೇರಿಸಿ, ಅಂಗಡಿ ಪ್ರಕಾರ ಬದಲಿಸಿ, ಮತ್ತು UPI QR ಮೂಲಕ ₹299/ತಿಂಗಳು ನವೀಕರಿಸಿ. Liquid Silk, Aurora Borealis, Royal Saffron ರೀತಿಯ 10 ಅದ್ಭುತ 3D ಬ್ಯಾಕ್‌ಗ್ರೌಂಡ್ ಆರಿಸಿ. ಇಂದೇ ಉಚಿತವಾಗಿ ಶುರು ಮಾಡಿ!",
-    highlightsEn: [
-      "10 live 60fps 3D themes + custom photo upload",
-      "Staff accounts, UPI renewal & optional IoT alert scale",
-      "Start now: kiranamitra-omega.vercel.app/login?mode=signup",
-    ],
-    highlightsKn: [
-      "10 ಲೈವ್ 3D ಥೀಮ್‌ಗಳು ಮತ್ತು ನಿಮ್ಮದೇ ಫೋಟೋ ಆಯ್ಕೆ",
-      "ಸಿಬ್ಬಂದಿ ಲಾಗಿನ್, UPI ನವೀಕರಣ ಮತ್ತು IoT ಅಲರ್ಟ್ ಸ್ಕೇಲ್",
-      "ಈಗಲೇ ಶುರು ಮಾಡಿ: kiranamitra-omega.vercel.app",
+    stepsKn: [
+      "1. Reports: ಲಾಭ, ಗ್ರಾಹಕರು, ಸ್ಟಾಕ್ ಲಾಗ್, Loss Alert",
+      "2. Settings: ಸಿಬ್ಬಂದಿ, ₹199/ತಿಂಗಳು (ದಿನಕ್ಕೆ ₹6 ☕), IoT",
+      "3. 10 ಲೈವ್ 3D ಥೀಮ್‌ಗಳು + WhatsApp ಶೇರ್!",
     ],
     accent: "#a855f7",
-    accentSoft: "rgba(168, 85, 247, 0.22)",
-    scene: "settings_themes_cta",
+    accentSoft: "rgba(168, 85, 247, 0.24)",
+    scene: "reports_settings",
   },
 ];
 

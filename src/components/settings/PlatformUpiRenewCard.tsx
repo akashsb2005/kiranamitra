@@ -174,6 +174,9 @@ export function PlatformUpiRenewCard({
             <h4 className="mt-1.5 text-base font-extrabold text-slate-900">
               Pay ₹{amountInr} / month via UPI
             </h4>
+            <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-900">
+              ☕ Only ₹6/day — less than a cup of tea!
+            </p>
             <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
               Open your UPI app (GPay, PhonePe, Paytm, BHIM), pay{" "}
               <strong className="text-slate-900">₹{amountInr}</strong> to{" "}

@@ -144,7 +144,7 @@ export async function PATCH(request: Request) {
         upi_payee_name: data.upi_payee_name ?? "KiranaMitra",
         whatsapp_phone: data.whatsapp_phone ?? "",
         qr_image_url: data.qr_image_url ?? null,
-        price_inr: Number(data.price_inr) || 299,
+        price_inr: Number(data.price_inr) || 199,
         updated_at: data.updated_at ?? null,
       },
     });
@@ -223,7 +223,7 @@ export async function POST(request: Request) {
           upi_id: existing?.upi_id ?? null,
           upi_payee_name: existing?.upi_payee_name ?? "KiranaMitra",
           whatsapp_phone: existing?.whatsapp_phone ?? null,
-          price_inr: existing?.price_inr ?? 299,
+          price_inr: existing?.price_inr ?? 199,
           qr_image_url: publicUrl,
           updated_by: auth.user.id,
           updated_at: new Date().toISOString(),
@@ -267,7 +267,7 @@ export async function POST(request: Request) {
         upi_payee_name: data.upi_payee_name ?? "KiranaMitra",
         whatsapp_phone: data.whatsapp_phone ?? "",
         qr_image_url: data.qr_image_url ?? publicUrl,
-        price_inr: Number(data.price_inr) || 299,
+        price_inr: Number(data.price_inr) || 199,
         updated_at: data.updated_at ?? null,
       },
     });

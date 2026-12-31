@@ -34,7 +34,7 @@ export async function getPlatformPaymentSettings(): Promise<PlatformPaymentSetti
       ""
     ).trim(),
     qr_image_url: null,
-    price_inr: Number(process.env.NEXT_PUBLIC_SUBSCRIPTION_PRICE_INR) || 299,
+    price_inr: Number(process.env.NEXT_PUBLIC_SUBSCRIPTION_PRICE_INR) || 199,
     updated_at: null,
   };
 

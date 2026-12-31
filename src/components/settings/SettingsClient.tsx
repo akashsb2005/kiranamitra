@@ -38,7 +38,7 @@ export function SettingsClient({
   platformUpiName = "KiranaMitra",
   platformWhatsapp = "",
   platformQrUrl = null,
-  subscriptionPriceInr = 299,
+  subscriptionPriceInr = 199,
   razorpayEnabled = false,
 }: SettingsClientProps) {
   const { locale, setLocale, t } = useI18n();

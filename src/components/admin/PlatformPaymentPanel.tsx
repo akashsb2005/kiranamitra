@@ -19,7 +19,7 @@ export function PlatformPaymentPanel({
   const [upiId, setUpiId] = useState(initialSettings.upi_id);
   const [payeeName, setPayeeName] = useState(initialSettings.upi_payee_name);
   const [whatsapp, setWhatsapp] = useState(initialSettings.whatsapp_phone);
-  const [priceInr, setPriceInr] = useState(String(initialSettings.price_inr || 299));
+  const [priceInr, setPriceInr] = useState(String(initialSettings.price_inr || 199));
   const [qrUrl, setQrUrl] = useState<string | null>(initialSettings.qr_image_url);
   const [updatedAt, setUpdatedAt] = useState<string | null>(initialSettings.updated_at);
 

@@ -142,7 +142,7 @@ export function ReportsClient({
   }, [customerBreakdown, customerQuery]);
 
   const referText = encodeURIComponent(
-    `Hi! I'm using KiranaMitra for ${shopName} — super fast billing, QR & phone orders, automatic stock updates, Udhaar ledger & daily profit reports. Try it here: https://kiranamitra-omega.vercel.app/login?mode=signup`
+    `Hi! I'm using KiranaMitra for ${shopName} — fast billing, QR & phone orders, auto stock updates, Udhaar 360° & profit reports. Only ₹199/month (just ₹6/day — less than a cup of tea! ☕) with a 3-day free trial! Try it: https://kiranamitra-omega.vercel.app/login?mode=signup`
   );
 
   function showToast(msg: string) {

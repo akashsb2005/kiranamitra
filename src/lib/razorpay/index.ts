@@ -49,7 +49,7 @@ export function mapRazorpayEventToStatus(eventType: string): SubscriptionStatus 
 }
 
 /**
- * Creates a ₹299/month Razorpay Subscription via Razorpay REST API.
+ * Creates a ₹199/month Razorpay Subscription via Razorpay REST API.
  * Requires RAZORPAY_KEY_ID/SECRET and RAZORPAY_PLAN_ID_MONTHLY.
  */
 export async function createRazorpaySubscription(params: {

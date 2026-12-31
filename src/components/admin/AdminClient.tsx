@@ -24,7 +24,7 @@ import { PlatformPaymentPanel } from "@/components/admin/PlatformPaymentPanel";
 import type { PlatformPaymentSettings } from "@/lib/platform-settings";
 import type { Shop } from "@/types/database";
 
-const PRICE_PER_SHOP = 299;
+const PRICE_PER_SHOP = 199;
 
 export interface AdminShopMember {
   user_id: string;
@@ -403,13 +403,13 @@ export function AdminClient({
                                 onClick={() =>
                                   updateShop(
                                     s.id,
-                                    { extend_trial_minutes: 10 },
-                                    `Extended ${s.name} trial by +10 minutes.`
+                                    { extend_trial_days: 3 },
+                                    `Extended ${s.name} trial by +3 days.`
                                   )
                                 }
                                 className="rounded-lg border border-slate-600 bg-slate-800 px-2 py-1.5 text-[11px] font-semibold text-slate-200"
                               >
-                                +10m
+                                +3d
                               </button>
                             </div>
                           </td>
@@ -606,10 +606,10 @@ export function AdminClient({
                 <button
                   type="button"
                   disabled={busy === selected.shop.id}
-                  onClick={() => updateShop(selected.shop.id, { extend_trial_minutes: 10 }, "Extended trial +10 minutes.")}
+                  onClick={() => updateShop(selected.shop.id, { extend_trial_days: 3 }, "Extended trial +3 days.")}
                   className="rounded-xl bg-cyan-500/20 border border-cyan-400/40 px-3 py-2 text-xs font-bold text-cyan-200"
                 >
-                  +10m Free Trial
+                  +3d Free Trial
                 </button>
                 <button
                   type="button"

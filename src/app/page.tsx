@@ -275,7 +275,11 @@ export default async function LandingPage({
                 {t("landing.priceUnit")}
               </span>
             </div>
-            <p className="mt-2 text-xs font-medium text-slate-500">{t("landing.priceSub")}</p>
+            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-amber-100 border border-amber-300 px-4 py-1.5 text-xs sm:text-sm font-extrabold text-amber-950 shadow-xs">
+              <span>☕</span>
+              <span>{t("landing.chaiLine")}</span>
+            </div>
+            <p className="mt-2.5 text-xs font-medium text-slate-500">{t("landing.priceSub")}</p>
 
             <ul className="mt-6 space-y-2.5 text-left">
               {perks.map((perk) => (

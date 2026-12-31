@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { DemoVideoStudio } from "@/components/demo/DemoVideoStudio";
 
 export const metadata: Metadata = {
-  title: "KiranaMitra — Complete English + ಕನ್ನಡ Training Video (20 Steps)",
+  title: "KiranaMitra — Complete English + ಕನ್ನಡ Training Video (APK to Full Use)",
   description:
-    "Easy, everyday-language 20-chapter HD training video in English & Kannada covering every button and corner of KiranaMitra for shop owners and customers.",
+    "22-step easy English & Kannada training video starting from downloading & installing the APK, creating your account, shop setup, billing, QR orders, dual bills, Udhaar 360°, reports & 3D themes.",
 };
 
 export default function DemoPage() {
