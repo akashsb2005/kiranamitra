@@ -6,6 +6,7 @@ import {
   Barcode,
   Check,
   Languages,
+  PlayCircle,
   QrCode,
   Receipt,
   ShieldCheck,
@@ -152,6 +153,13 @@ export default async function LandingPage({
                 >
                   <span>{t("landing.ctaStart")}</span>
                   <ArrowRight className="h-4.5 w-4.5" />
+                </Link>
+                <Link
+                  href="/demo"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl border border-teal-200 bg-teal-50/90 px-6 py-3.5 text-base font-extrabold text-teal-800 shadow-xs hover:bg-teal-100 active:scale-[0.98] transition min-h-[54px]"
+                >
+                  <PlayCircle className="h-5 w-5 text-teal-700" />
+                  <span>Watch Demo Video</span>
                 </Link>
                 <Link
                   href="/login"
