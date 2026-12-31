@@ -4,6 +4,7 @@ import { publicOrderSchema } from "@/lib/validation/phase2-to-5";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getPaymentProvider } from "@/lib/payments";
 import { getCustomerSessionFromCookies } from "@/lib/customer-auth";
+import { sendOrderPushToShop } from "@/lib/push/send-order-push";
 
 export async function POST(
   request: Request,
@@ -118,6 +119,23 @@ export async function POST(
             upiId: order.upi_id,
             upiPayeeName: order.upi_payee_name,
           });
+
+    // Fire high-priority Web Push to wake owner/staff phones even when browser/PWA is closed
+    const { data: orderMeta } = await admin
+      .from("orders")
+      .select("shop_id")
+      .eq("id", order.order_id)
+      .maybeSingle();
+    if (orderMeta?.shop_id) {
+      await sendOrderPushToShop({
+        shopId: orderMeta.shop_id,
+        orderNumber: order.order_number,
+        customerName: parsed.data.customer_name,
+        totalAmount: Number(order.total_amount),
+        paymentMethod: order.payment_method,
+        reason: "new_order",
+      });
+    }
 
     return NextResponse.json({
       ok: true,

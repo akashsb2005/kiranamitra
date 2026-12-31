@@ -1,6 +1,5 @@
-// Lightweight, zero-dependency service worker for KiranaMitra PWA.
-// Optimized for low-end Android phones on intermittent 3G/4G networks.
-const CACHE_NAME = "kiranamitra-v1";
+// Lightweight service worker for KiranaMitra PWA + Closed-App Order Push Alerts.
+const CACHE_NAME = "kiranamitra-v2";
 const STATIC_ASSETS = ["/", "/manifest.webmanifest", "/icons/icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -27,6 +26,62 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Wake up phone & show persistent order notification even when browser/PWA is closed
+self.addEventListener("push", (event) => {
+  let payload = {
+    title: "New Order Received!",
+    body: "Open KiranaMitra Orders to accept now.",
+    url: "/orders",
+    tag: "kirana-new-order",
+  };
+
+  if (event.data) {
+    try {
+      const parsed = event.data.json();
+      payload = { ...payload, ...parsed };
+    } catch {
+      payload.body = event.data.text() || payload.body;
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: "/icons/icon.svg",
+      badge: "/icons/icon.svg",
+      tag: payload.tag || "kirana-new-order",
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [500, 150, 500, 150, 700, 150, 500],
+      data: { url: payload.url || "/orders" },
+      actions: [
+        { action: "open", title: "Open Orders" },
+        { action: "dismiss", title: "Dismiss" },
+      ],
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  if (event.action === "dismiss") return;
+
+  const targetUrl = event.notification.data?.url || "/orders";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
+      for (const client of clients) {
+        if ("focus" in client) {
+          client.navigate?.(targetUrl);
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
+    })
+  );
+});
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
@@ -35,7 +90,6 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
-  // Cache-first for immutable Next.js static bundles and icons
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
     event.respondWith(
       caches.match(request).then(
@@ -53,7 +107,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for HTML pages with cache fallback
   event.respondWith(
     fetch(request)
       .then((response) => {
@@ -66,4 +119,3 @@ self.addEventListener("fetch", (event) => {
       .catch(() => caches.match(request).then((cached) => cached || caches.match("/")))
   );
 });
-

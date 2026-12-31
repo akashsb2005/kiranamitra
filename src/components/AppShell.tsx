@@ -23,6 +23,7 @@ import {
 import { useI18n } from "@/lib/i18n/provider";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { AlertsBell } from "@/components/AlertsBell";
+import { OrderRingMonitor } from "@/components/orders/OrderRingMonitor";
 import { createClient } from "@/lib/supabase/client";
 import { cn, isEnvConfigured } from "@/lib/utils";
 import { getShopTheme, getThemeBackgroundStyle } from "@/lib/themes";
@@ -324,6 +325,7 @@ export function AppShell({
 
         {/* Main Content */}
         <main className="flex-1 p-3.5 pb-28 sm:p-5 md:p-7 md:pb-10 max-w-6xl w-full mx-auto">
+          <OrderRingMonitor shopId={shopId} />
           {children}
         </main>
       </div>

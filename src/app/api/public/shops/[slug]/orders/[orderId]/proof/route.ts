@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { sendOrderPushToShop } from "@/lib/push/send-order-push";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PROOF_BUCKET = "payment-proofs";
@@ -172,6 +173,15 @@ export async function POST(
       },
       ref_type: "order",
       ref_id: order.id,
+    });
+
+    await sendOrderPushToShop({
+      shopId: shop.id,
+      orderNumber: order.order_number,
+      customerName: order.customer_name,
+      totalAmount: Number(order.total_amount),
+      paymentMethod: "upi",
+      reason: "upi_proof",
     });
 
     return NextResponse.json({
