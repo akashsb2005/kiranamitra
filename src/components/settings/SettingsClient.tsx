@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, CreditCard, QrCode } from "lucide-react";
+import { BellRing, CheckCircle2, CreditCard, QrCode } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/provider";
 import { LOCALES } from "@/lib/i18n";
@@ -59,6 +59,74 @@ export function SettingsClient({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [subscribing, setSubscribing] = useState(false);
+  const [notifStatus, setNotifStatus] = useState<"unknown" | "granted" | "default" | "denied">("unknown");
+  const [notifMsg, setNotifMsg] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (typeof window !== "undefined" && "Notification" in window) {
+      setNotifStatus(Notification.permission);
+    }
+  }, []);
+
+  async function handleEnableAndTestRing() {
+    setNotifMsg(null);
+    try {
+      const AudioCtor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtor) {
+        const ctx = new AudioCtor();
+        if (ctx.state === "suspended") await ctx.resume();
+        const now = ctx.currentTime;
+        [880, 1174.66, 1318.51].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.001, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.32, now + i * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.13);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.15);
+        });
+      }
+      navigator.vibrate?.([350, 120, 350]);
+    } catch {
+      // Ignore audio errors
+    }
+
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      setNotifMsg("Ring chime tested! Use Chrome Android for system notifications.");
+      return;
+    }
+
+    const perm =
+      Notification.permission === "granted"
+        ? "granted"
+        : await Notification.requestPermission();
+    setNotifStatus(perm);
+    if (perm === "granted") {
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.ready
+          .then((reg) =>
+            reg.showNotification("KiranaMitra Test Ring 🔔", {
+              body: "Orders, payments & shop alerts will ring like this!",
+              icon: "/icons/icon.svg",
+              badge: "/icons/icon.svg",
+              tag: "km-test-ring",
+              renotify: true,
+              vibrate: [350, 120, 350],
+            } as NotificationOptions)
+          )
+          .catch(() => {});
+      }
+      setNotifMsg("Allowed in device settings! Test ring & notification sent.");
+    } else if (perm === "denied") {
+      setNotifMsg("Blocked in device settings. Open Phone Settings → Notifications → Allow KiranaMitra.");
+    }
+  }
 
   async function handleSaveShop(e: React.FormEvent) {
     e.preventDefault();
@@ -148,6 +216,53 @@ export function SettingsClient({
           isWritable={isWritable}
         />
       )}
+
+      {/* Notifications & Order Ring Settings */}
+      <section className="card-3d rounded-2xl p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500 text-slate-950">
+              <BellRing className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-extrabold text-slate-900">
+                Phone Notifications &amp; Order Ring
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Ring &amp; notify on every order, payment screenshot, payment received &amp; stock alert.
+              </p>
+            </div>
+          </div>
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
+              notifStatus === "granted"
+                ? "bg-emerald-100 text-emerald-800"
+                : notifStatus === "denied"
+                ? "bg-rose-100 text-rose-700"
+                : "bg-amber-100 text-amber-800"
+            }`}
+          >
+            {notifStatus === "granted"
+              ? "Allowed"
+              : notifStatus === "denied"
+              ? "Blocked"
+              : "Not Enabled"}
+          </span>
+        </div>
+        {notifMsg && (
+          <p className="rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-900">
+            {notifMsg}
+          </p>
+        )}
+        <Button variant="outline" onClick={handleEnableAndTestRing}>
+          <BellRing className="h-4 w-4 text-amber-600" />
+          <span>
+            {notifStatus === "granted"
+              ? "Test Order Ring & Notification 🔔"
+              : "Allow Notifications & Test Ring 🔔"}
+          </span>
+        </Button>
+      </section>
 
       <section className="card-3d rounded-2xl p-4 space-y-3">
         <h3 className="text-sm font-bold text-slate-900">{t("settings.languagePref")}</h3>
