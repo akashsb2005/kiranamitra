@@ -18,7 +18,7 @@ export async function getPlatformPaymentSettings(): Promise<PlatformPaymentSetti
     upi_id: (
       process.env.PLATFORM_UPI_ID ||
       process.env.NEXT_PUBLIC_PLATFORM_UPI_ID ||
-      ""
+      "bagojiakash75@oksbi"
     )
       .trim()
       .replace(/\s+/g, ""),
@@ -26,14 +26,14 @@ export async function getPlatformPaymentSettings(): Promise<PlatformPaymentSetti
       process.env.PLATFORM_UPI_NAME ||
       process.env.NEXT_PUBLIC_PLATFORM_UPI_NAME ||
       process.env.NEXT_PUBLIC_APP_NAME ||
-      "KiranaMitra"
+      "Akash Bagoji"
     ).trim(),
     whatsapp_phone: (
       process.env.PLATFORM_WHATSAPP ||
       process.env.NEXT_PUBLIC_PLATFORM_WHATSAPP ||
       ""
     ).trim(),
-    qr_image_url: null,
+    qr_image_url: "/images/admin-upi-qr.jpg",
     price_inr: Number(process.env.NEXT_PUBLIC_SUBSCRIPTION_PRICE_INR) || 199,
     updated_at: null,
   };
@@ -54,7 +54,7 @@ export async function getPlatformPaymentSettings(): Promise<PlatformPaymentSetti
       upi_id: (data.upi_id ?? "").trim() || envFallback.upi_id,
       upi_payee_name: (data.upi_payee_name ?? "").trim() || envFallback.upi_payee_name,
       whatsapp_phone: (data.whatsapp_phone ?? "").trim() || envFallback.whatsapp_phone,
-      qr_image_url: data.qr_image_url ?? null,
+      qr_image_url: data.qr_image_url ?? envFallback.qr_image_url,
       price_inr: Number(data.price_inr) || envFallback.price_inr,
       updated_at: data.updated_at ?? null,
     };
