@@ -563,9 +563,11 @@ export function OrdersClient({
           customers={customers}
           onCreated={(created) => {
             setOrders((prev) => [created, ...prev.filter((o) => o.id !== created.id)]);
+            const handle = created.customer?.username ? ` · Portal @${created.customer.username}` : "";
             showToast(
-              `Order ${created.order_number} created — stock updated!`
+              `Order ${created.order_number} created${handle} — stock updated!`
             );
+            router.refresh();
           }}
           onClose={() => setManualModalOpen(false)}
         />

@@ -751,20 +751,24 @@ export function BillingClient({
               />
             )}
 
-            {(paymentMethod === "udhaar" || paymentMethod === "split") && (
-              <select
-                value={customerId}
-                onChange={(e) => setCustomerId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs min-h-[42px]"
-              >
-                <option value="">Select customer for Udhaar...</option>
-                {customers.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} ({c.phone}) · Due {formatINR(Number(c.udhaar_balance))}
-                  </option>
-                ))}
-              </select>
-            )}
+            <select
+              value={customerId}
+              onChange={(e) => setCustomerId(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-xs min-h-[42px]"
+            >
+              <option value="">
+                {paymentMethod === "udhaar" || paymentMethod === "split"
+                  ? "Select customer for Udhaar (required)..."
+                  : "Link customer (optional — saves to Customer Portal)"}
+              </option>
+              {customers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.phone})
+                  {c.username ? ` · @${c.username}` : ""} · Due{" "}
+                  {formatINR(Number(c.udhaar_balance))}
+                </option>
+              ))}
+            </select>
 
             <Button
               size="lg"

@@ -63,7 +63,7 @@ export default async function CustomerAccountPage({
           .order("billed_at", { ascending: false })
           .limit(30),
         admin
-          .from("udhaar_ledger_entries")
+          .from("udhaar_ledger")
           .select("id, entry_type, amount, balance_after, payment_mode, note, created_at")
           .eq("shop_id", shop.id)
           .eq("customer_id", customer.id)

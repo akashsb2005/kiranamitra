@@ -46,7 +46,7 @@ export async function GET(
       .order("billed_at", { ascending: false })
       .limit(30),
     admin
-      .from("udhaar_ledger_entries")
+      .from("udhaar_ledger")
       .select("id, entry_type, amount, balance_after, payment_mode, note, created_at")
       .eq("shop_id", session.shopId)
       .eq("customer_id", customer.id)
