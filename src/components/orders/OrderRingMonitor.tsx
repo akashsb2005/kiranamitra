@@ -528,7 +528,86 @@ export function OrderRingMonitor({ shopId }: { shopId: string }) {
       )
       .subscribe();
 
+    // Reliable 6-second polling fallback so orders & UPI screenshots ALWAYS ring even if Realtime drops
+    let lastCheckedAt = new Date().toISOString();
+    let cancelled = false;
+
+    async function pollNewEvents() {
+      if (cancelled) return;
+      const since = lastCheckedAt;
+      const nowIso = new Date().toISOString();
+      const { data: recentOrders } = await supabase
+        .from("orders")
+        .select(
+          "id, order_number, customer_name, total_amount, payment_method, order_source, payment_proof_uploaded_at, created_at"
+        )
+        .eq("shop_id", shopId)
+        .or(`created_at.gt.${since},payment_proof_uploaded_at.gt.${since}`)
+        .order("created_at", { ascending: false })
+        .limit(10);
+
+      if (cancelled || !recentOrders) return;
+      lastCheckedAt = nowIso;
+
+      for (const row of recentOrders) {
+        if (
+          row.payment_proof_uploaded_at &&
+          row.payment_proof_uploaded_at > since
+        ) {
+          const key = `proof:${row.id}:${row.payment_proof_uploaded_at}`;
+          if (!seenIdsRef.current.has(key)) {
+            seenIdsRef.current.add(key);
+            notifyDevice({
+              id: key,
+              title: `UPI Screenshot · ${row.order_number}`,
+              subtitle: row.customer_name,
+              detail: `${formatINR(Number(row.total_amount ?? 0))} — Verify now!`,
+              href: "/orders",
+              repeat: true,
+              tone: "order",
+            });
+          }
+          continue;
+        }
+        if (
+          row.created_at > since &&
+          row.order_source !== "phone" &&
+          row.order_source !== "walk_in"
+        ) {
+          const key = `ord-ins:${row.id}`;
+          if (!seenIdsRef.current.has(key)) {
+            seenIdsRef.current.add(key);
+            notifyDevice({
+              id: key,
+              title: `New Order · ${row.order_number}`,
+              subtitle: row.customer_name,
+              detail: `${formatINR(Number(row.total_amount ?? 0))} (${(row.payment_method || "cash").toUpperCase()})`,
+              href: "/orders",
+              repeat: true,
+              tone: "order",
+            });
+          }
+        }
+      }
+    }
+
+    const pollTimer = setInterval(() => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        pollNewEvents().catch(() => {});
+      }
+    }, 6000);
+
+    const onWake = () => {
+      if (!document.hidden) pollNewEvents().catch(() => {});
+    };
+    window.addEventListener("focus", onWake);
+    document.addEventListener("visibilitychange", onWake);
+
     return () => {
+      cancelled = true;
+      clearInterval(pollTimer);
+      window.removeEventListener("focus", onWake);
+      document.removeEventListener("visibilitychange", onWake);
       stopRinging();
       supabase.removeChannel(channel);
     };

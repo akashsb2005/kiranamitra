@@ -43,6 +43,28 @@ function parseFirebaseAccount(): FirebaseServiceAccount | null {
   }
 }
 
+export function getPushConfigStatus() {
+  return {
+    vapidConfigured: Boolean(
+      process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() &&
+        process.env.VAPID_PRIVATE_KEY?.trim()
+    ),
+    fcmConfigured: Boolean(parseFirebaseAccount()),
+  };
+}
+
+export interface PushDeliveryReport {
+  vapidConfigured: boolean;
+  fcmConfigured: boolean;
+  webSubscriptions: number;
+  webSent: number;
+  webFailed: number;
+  fcmTokens: number;
+  fcmSent: number;
+  fcmFailed: number;
+  lastError: string | null;
+}
+
 async function getFcmAccessToken(
   acct: FirebaseServiceAccount
 ): Promise<{ accessToken: string; projectId: string } | null> {
@@ -91,118 +113,146 @@ async function getFcmAccessToken(
   return { accessToken: data.access_token, projectId: acct.project_id };
 }
 
-async function sendNativeFcmPush(params: {
-  shopId: string;
-  title: string;
-  body: string;
-  url: string;
-  reason: "new_order" | "upi_proof";
-}): Promise<void> {
-  const acct = parseFirebaseAccount();
-  if (!acct) return;
-
-  const admin = createAdminSupabaseClient();
-  const { data: tokens } = await admin
-    .from("native_push_tokens")
-    .select("id, token")
-    .eq("shop_id", params.shopId)
-    .eq("is_active", true);
-
-  if (!tokens || tokens.length === 0) return;
-
-  const auth = await getFcmAccessToken(acct);
-  if (!auth) return;
-
-  await Promise.allSettled(
-    tokens.map(async (row) => {
-      try {
-        const res = await fetch(
-          `https://fcm.googleapis.com/v1/projects/${auth.projectId}/messages:send`,
-          {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${auth.accessToken}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({
-              message: {
-                token: row.token,
-                notification: {
-                  title: params.title,
-                  body: params.body,
-                },
-                data: {
-                  url: params.url,
-                  reason: params.reason,
-                },
-                android: {
-                  priority: "HIGH",
-                  ttl: "3600s",
-                  notification: {
-                    channel_id: "kirana_orders",
-                    sound: "default",
-                    default_sound: true,
-                    default_vibrate_timings: true,
-                    notification_priority: "PRIORITY_MAX",
-                    visibility: "PUBLIC",
-                  },
-                },
-              },
-            }),
-          }
-        );
-
-        if (!res.ok && (res.status === 404 || res.status === 400)) {
-          const text = await res.text().catch(() => "");
-          if (text.includes("UNREGISTERED") || text.includes("NOT_FOUND")) {
-            await admin
-              .from("native_push_tokens")
-              .update({ is_active: false })
-              .eq("id", row.id);
-          }
-        }
-      } catch {
-        // Ignore single-device delivery error
-      }
-    })
-  );
-}
-
 export async function sendOrderPushToShop(params: {
   shopId: string;
   orderNumber: string;
   customerName: string;
   totalAmount: number;
   paymentMethod: string;
-  reason: "new_order" | "upi_proof";
-}): Promise<void> {
+  reason: "new_order" | "upi_proof" | "test";
+}): Promise<PushDeliveryReport> {
+  const report: PushDeliveryReport = {
+    vapidConfigured: Boolean(
+      process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() &&
+        process.env.VAPID_PRIVATE_KEY?.trim()
+    ),
+    fcmConfigured: Boolean(parseFirebaseAccount()),
+    webSubscriptions: 0,
+    webSent: 0,
+    webFailed: 0,
+    fcmTokens: 0,
+    fcmSent: 0,
+    fcmFailed: 0,
+    lastError: null,
+  };
+
   const title =
-    params.reason === "upi_proof"
+    params.reason === "test"
+      ? "KiranaMitra Test Ring!"
+      : params.reason === "upi_proof"
       ? `UPI Screenshot · ${params.orderNumber}`
       : `New Order · ${params.orderNumber}`;
-  const body = `${params.customerName} · ${formatINR(params.totalAmount)} (${params.paymentMethod.toUpperCase()})`;
+  const body =
+    params.reason === "test"
+      ? "Closed-app notifications are working! Orders will wake & ring your phone."
+      : `${params.customerName} · ${formatINR(params.totalAmount)} (${params.paymentMethod.toUpperCase()})`;
 
-  // 1) Native Android/iOS FCM Push (wakes completely swiped-closed APK!)
-  const nativeTask = sendNativeFcmPush({
-    shopId: params.shopId,
-    title,
-    body,
-    url: "/orders",
-    reason: params.reason,
-  });
+  const admin = createAdminSupabaseClient();
 
-  // 2) Web Push VAPID (wakes completely closed Chrome/Edge/PWA!)
+  // 1) Native Android/iOS FCM Push (wakes completely swiped-closed APK & screen-off phones!)
+  const nativeTask = (async () => {
+    try {
+      const acct = parseFirebaseAccount();
+      if (!acct) return;
+
+      const { data: tokens, error: tokErr } = await admin
+        .from("native_push_tokens")
+        .select("id, token")
+        .eq("shop_id", params.shopId)
+        .eq("is_active", true);
+
+      if (tokErr) {
+        report.lastError = tokErr.message;
+        return;
+      }
+      if (!tokens || tokens.length === 0) return;
+      report.fcmTokens = tokens.length;
+
+      const auth = await getFcmAccessToken(acct);
+      if (!auth) {
+        report.lastError = "Firebase OAuth token exchange failed — check FIREBASE_SERVICE_ACCOUNT_JSON.";
+        return;
+      }
+
+      await Promise.allSettled(
+        tokens.map(async (row) => {
+          try {
+            const res = await fetch(
+              `https://fcm.googleapis.com/v1/projects/${auth.projectId}/messages:send`,
+              {
+                method: "POST",
+                headers: {
+                  Authorization: `Bearer ${auth.accessToken}`,
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                  message: {
+                    token: row.token,
+                    notification: { title, body },
+                    data: { url: "/orders", reason: params.reason },
+                    android: {
+                      priority: "HIGH",
+                      ttl: "3600s",
+                      direct_boot_ok: true,
+                      notification: {
+                        channel_id: "kirana_orders",
+                        sound: "default",
+                        default_sound: true,
+                        default_vibrate_timings: true,
+                        default_light_settings: true,
+                        notification_priority: "PRIORITY_MAX",
+                        visibility: "PUBLIC",
+                      },
+                    },
+                  },
+                }),
+              }
+            );
+
+            if (res.ok) {
+              report.fcmSent += 1;
+            } else {
+              report.fcmFailed += 1;
+              const text = await res.text().catch(() => "");
+              report.lastError = text.slice(0, 180) || `FCM HTTP ${res.status}`;
+              if (
+                (res.status === 404 || res.status === 400) &&
+                (text.includes("UNREGISTERED") || text.includes("NOT_FOUND"))
+              ) {
+                await admin
+                  .from("native_push_tokens")
+                  .update({ is_active: false })
+                  .eq("id", row.id);
+              }
+            }
+          } catch (err) {
+            report.fcmFailed += 1;
+            report.lastError = err instanceof Error ? err.message : "FCM network error";
+          }
+        })
+      );
+    } catch (err) {
+      report.lastError = err instanceof Error ? err.message : "FCM error";
+    }
+  })();
+
+  // 2) Web Push VAPID (wakes completely closed Chrome/Edge/PWA & screen-off phones!)
   const webTask = (async () => {
     try {
       if (!ensureVapidConfigured()) return;
-      const admin = createAdminSupabaseClient();
-      const { data: subs } = await admin
+
+      const { data: subs, error: subErr } = await admin
         .from("push_subscriptions")
         .select("id, endpoint, p256dh, auth")
         .eq("shop_id", params.shopId)
         .eq("is_active", true);
 
+      if (subErr) {
+        report.lastError = report.lastError || subErr.message;
+        return;
+      }
       if (!subs || subs.length === 0) return;
+      report.webSubscriptions = subs.length;
 
       const payload = JSON.stringify({
         title,
@@ -222,11 +272,16 @@ export async function sendOrderPushToShop(params: {
               payload,
               { TTL: 60 * 60, urgency: "high" }
             );
+            report.webSent += 1;
           } catch (err: unknown) {
+            report.webFailed += 1;
             const statusCode =
               typeof err === "object" && err !== null && "statusCode" in err
                 ? Number((err as { statusCode?: number }).statusCode)
                 : 0;
+            report.lastError =
+              report.lastError ||
+              (err instanceof Error ? err.message : `Web Push error ${statusCode}`);
             if (statusCode === 404 || statusCode === 410) {
               await admin
                 .from("push_subscriptions")
@@ -236,10 +291,11 @@ export async function sendOrderPushToShop(params: {
           }
         })
       );
-    } catch {
-      // Non-fatal
+    } catch (err) {
+      report.lastError = report.lastError || (err instanceof Error ? err.message : "Web Push error");
     }
   })();
 
   await Promise.allSettled([nativeTask, webTask]);
+  return report;
 }

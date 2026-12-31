@@ -61,6 +61,68 @@ export function SettingsClient({
   const [subscribing, setSubscribing] = useState(false);
   const [notifStatus, setNotifStatus] = useState<"unknown" | "granted" | "default" | "denied">("unknown");
   const [notifMsg, setNotifMsg] = useState<string | null>(null);
+  const [pushDiag, setPushDiag] = useState<{
+    vapidConfigured: boolean;
+    fcmConfigured: boolean;
+    webSubscriptions: number;
+    nativeTokens: number;
+    tablesReady: { push_subscriptions: boolean; native_push_tokens: boolean };
+  } | null>(null);
+  const [sendingTestPush, setSendingTestPush] = useState(false);
+
+  React.useEffect(() => {
+    fetch(`/api/push/test?shop_id=${shop.id}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.ok) setPushDiag(d);
+      })
+      .catch(() => {});
+  }, [shop.id]);
+
+  async function handleSendServerTestPush() {
+    setNotifMsg(null);
+    setSendingTestPush(true);
+    try {
+      const res = await fetch("/api/push/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shop_id: shop.id }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Test push failed");
+      const r = data.report as {
+        vapidConfigured: boolean;
+        fcmConfigured: boolean;
+        webSubscriptions: number;
+        webSent: number;
+        fcmTokens: number;
+        fcmSent: number;
+        lastError: string | null;
+      };
+      if (r.webSent > 0 || r.fcmSent > 0) {
+        setNotifMsg(
+          `Test push SENT! Web Push: ${r.webSent}/${r.webSubscriptions} · Android FCM: ${r.fcmSent}/${r.fcmTokens}. Lock your screen to verify!`
+        );
+      } else if (!r.vapidConfigured && !r.fcmConfigured) {
+        setNotifMsg(
+          "Server push keys missing in Vercel: add VAPID keys (for Chrome/PWA) or FIREBASE_SERVICE_ACCOUNT_JSON (for Android APK), then redeploy."
+        );
+      } else if (r.webSubscriptions === 0 && r.fcmTokens === 0) {
+        setNotifMsg(
+          "No phone is registered for closed-app push yet. Allow Notifications above (or install the new APK with Firebase configured)."
+        );
+      } else {
+        setNotifMsg(`Push could not deliver: ${r.lastError || "Check keys & device settings."}`);
+      }
+      // Refresh diagnostic counts
+      const fresh = await fetch(`/api/push/test?shop_id=${shop.id}`).then((x) => x.json()).catch(() => null);
+      if (fresh?.ok) setPushDiag(fresh);
+    } catch (err) {
+      setNotifMsg(err instanceof Error ? err.message : "Test push failed");
+    } finally {
+      setSendingTestPush(false);
+    }
+  }
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
   const [showPw, setShowPw] = useState(false);
@@ -300,19 +362,40 @@ export function SettingsClient({
               : "Not Enabled"}
           </span>
         </div>
+        {pushDiag && (
+          <div className="grid grid-cols-2 gap-2 text-[11px]">
+            <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+              <p className="font-bold text-slate-600">Chrome / PWA Push</p>
+              <p className={pushDiag.vapidConfigured ? "font-extrabold text-emerald-700" : "font-extrabold text-rose-600"}>
+                {pushDiag.vapidConfigured ? `Keys OK · ${pushDiag.webSubscriptions} phone(s)` : "VAPID keys missing"}
+              </p>
+            </div>
+            <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+              <p className="font-bold text-slate-600">Android APK (FCM)</p>
+              <p className={pushDiag.fcmConfigured ? "font-extrabold text-emerald-700" : "font-extrabold text-rose-600"}>
+                {pushDiag.fcmConfigured ? `Keys OK · ${pushDiag.nativeTokens} APK(s)` : "Firebase key missing"}
+              </p>
+            </div>
+          </div>
+        )}
         {notifMsg && (
           <p className="rounded-xl bg-teal-50 border border-teal-200 px-3 py-2 text-xs font-semibold text-teal-900">
             {notifMsg}
           </p>
         )}
-        <Button variant="outline" onClick={handleEnableAndTestRing}>
-          <BellRing className="h-4 w-4 text-amber-600" />
-          <span>
-            {notifStatus === "granted"
-              ? "Test Order Ring & Notification 🔔"
-              : "Allow Notifications & Test Ring 🔔"}
-          </span>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={handleEnableAndTestRing}>
+            <BellRing className="h-4 w-4 text-amber-600" />
+            <span>
+              {notifStatus === "granted"
+                ? "Test Ring Sound 🔔"
+                : "Allow Notifications & Ring 🔔"}
+            </span>
+          </Button>
+          <Button onClick={handleSendServerTestPush} disabled={sendingTestPush}>
+            {sendingTestPush ? "Sending..." : "Send Closed-App Test Push"}
+          </Button>
+        </div>
       </section>
 
       <section className="card-3d rounded-2xl p-4 space-y-3">

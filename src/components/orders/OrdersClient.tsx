@@ -104,9 +104,35 @@ export function OrdersClient({
     setTimeout(() => setToast(null), 3000);
   }
 
-  // Subscribe to Realtime orders for live owner alerts
+  // Subscribe to Realtime orders + automatic 5s polling fallback so orders NEVER require manual refresh
   useEffect(() => {
     const supabase = createClient();
+    let cancelled = false;
+
+    async function syncLatestOrders(showNewToast: boolean) {
+      if (cancelled) return;
+      const { data } = await supabase
+        .from("orders")
+        .select("*, order_items(*), customer:customers(id, username, udhaar_balance)")
+        .eq("shop_id", shopId)
+        .order("created_at", { ascending: false })
+        .limit(60);
+      if (cancelled || !data) return;
+      const fetched = data as OrderWithCustomer[];
+      setOrders((prev) => {
+        if (showNewToast && prev.length > 0) {
+          const prevIds = new Set(prev.map((o) => o.id));
+          const newest = fetched.find((o) => !prevIds.has(o.id));
+          if (newest) {
+            playChime();
+            setLiveBadge(true);
+            showToast(`New order: ${newest.order_number}`);
+          }
+        }
+        return fetched;
+      });
+    }
+
     const channel = supabase
       .channel(`orders-${shopId}`)
       .on(
@@ -126,7 +152,7 @@ export function OrdersClient({
             .select("*, order_items(*), customer:customers(id, username, udhaar_balance)")
             .eq("id", newId)
             .single();
-          if (data) {
+          if (data && !cancelled) {
             setOrders((prev) => [data as OrderWithCustomer, ...prev.filter((o) => o.id !== newId)]);
             showToast(`New order: ${(data as Order).order_number}`);
           }
@@ -149,7 +175,26 @@ export function OrdersClient({
       )
       .subscribe();
 
+    // Reliable polling fallback for mobile networks where WebSockets drop or sleep
+    const pollTimer = setInterval(() => {
+      if (typeof document !== "undefined" && !document.hidden) {
+        syncLatestOrders(true).catch(() => {});
+      }
+    }, 5000);
+
+    const onFocusOrVisible = () => {
+      if (!document.hidden) {
+        syncLatestOrders(true).catch(() => {});
+      }
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+
     return () => {
+      cancelled = true;
+      clearInterval(pollTimer);
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
       supabase.removeChannel(channel);
     };
   }, [shopId]);
