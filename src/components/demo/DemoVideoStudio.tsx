@@ -1600,17 +1600,24 @@ export function DemoVideoStudio() {
           </div>
         )}
 
-        {/* Share CTA */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+        {/* Share & Direct Kannada MP4 Download CTA */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-emerald-400/25 bg-emerald-950/35 p-4">
           <div>
-            <p className="text-sm font-extrabold">
-              Share this step-by-step APK + App Guide on WhatsApp
+            <p className="text-sm font-extrabold text-white">
+              Direct Download: Full Kannada HD Video (.MP4)
             </p>
-            <p className="text-xs text-slate-400">
-              Covers downloading APK → installing → creating account → every real button in English &amp; ಕನ್ನಡ.
+            <p className="text-xs text-emerald-200/85">
+              9-minute complete step-by-step guide with fluent Kannada voiceover &amp; subtitles (APK download → install → every app button → notifications &amp; password reset). Ready for WhatsApp!
             </p>
           </div>
-          <div className="flex gap-2 shrink-0">
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <a
+              href="/demo/kiranamitra-kannada-demo.mp4"
+              download="KiranaMitra-Kannada-Complete-Guide.mp4"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-black text-slate-950 hover:bg-amber-300 shadow-lg"
+            >
+              <Download className="h-3.5 w-3.5" /> Download Kannada MP4
+            </a>
             <a
               href={waShareHref}
               target="_blank"
