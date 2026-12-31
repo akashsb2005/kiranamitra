@@ -14,11 +14,11 @@ export async function POST(
     const { slug } = await context.params;
     const ip = getClientIp(request);
 
-    // Rate-limit per IP + shop (max 15 orders per 5 minutes)
-    const ipLimit = await checkRateLimit(`order:ip:${slug}:${ip}`, 15, 300);
+    // Generous abuse/bot guard (allows unlimited normal ordering & rapid testing)
+    const ipLimit = await checkRateLimit(`order:ip:${slug}:${ip}`, 120, 60);
     if (!ipLimit.allowed) {
       return NextResponse.json(
-        { error: "Too many orders placed recently. Please wait a few minutes." },
+        { error: "Too many rapid requests. Please wait a few seconds and try again." },
         { status: 429 }
       );
     }
@@ -50,15 +50,15 @@ export async function POST(
       );
     }
 
-    // Per-phone limit (max 6 orders per 10 minutes per shop)
+    // Per-phone anti-bot guard only (unlimited normal orders per customer)
     const phoneLimit = await checkRateLimit(
       `order:phone:${slug}:${parsed.data.customer_phone}`,
-      6,
-      600
+      60,
+      60
     );
     if (!phoneLimit.allowed) {
       return NextResponse.json(
-        { error: "Too many orders for this phone number. Please contact the shop directly." },
+        { error: "Please wait a few seconds before placing the next order." },
         { status: 429 }
       );
     }
