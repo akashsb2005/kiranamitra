@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { formatINR, formatQty } from "@/lib/money";
 import { getThemeBackgroundStyle } from "@/lib/themes";
+import { Animated3DBackground } from "@/components/ui/Animated3DBackground";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 
@@ -168,7 +169,8 @@ export function CustomerPortalClient({
   }
 
   return (
-    <div className="min-h-screen pb-16" style={bgStyle}>
+    <div className="relative min-h-screen pb-16 overflow-x-clip" style={bgStyle}>
+      <Animated3DBackground preset={shop.theme_preset} customBgUrl={shop.theme_bg_url} />
       <header className="sticky top-0 z-20 border-b glass-bar px-4 py-3 shadow-xs pt-safe no-print">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           <Link href={`/s/${shop.slug}`} className="flex items-center gap-2.5 min-w-0">
@@ -193,7 +195,7 @@ export function CustomerPortalClient({
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl p-4 space-y-4">
+      <main className="relative z-10 mx-auto max-w-2xl p-4 space-y-4">
         {!customer ? (
           <div className="card-3d rounded-3xl p-5 sm:p-6 max-w-md mx-auto">
             <div className="flex items-center gap-3">

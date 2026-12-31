@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { formatINR, formatQty } from "@/lib/money";
 import { getShopTheme, getThemeBackgroundStyle } from "@/lib/themes";
+import { Animated3DBackground } from "@/components/ui/Animated3DBackground";
 import { Button } from "@/components/ui/Button";
 import type { FulfillmentType, OrderPaymentMethod, OrderStatus, PaymentStatus } from "@/types/database";
 
@@ -552,16 +553,7 @@ export function OrderTrackerClient({
       className="relative min-h-screen p-4 flex items-center justify-center overflow-x-clip scene-3d"
       style={bgStyle}
     >
-      <div
-        aria-hidden
-        className="ambient-orb fixed -top-24 -left-24 h-72 w-72 rounded-full blur-3xl opacity-70"
-        style={{ background: theme.orbA }}
-      />
-      <div
-        aria-hidden
-        className="ambient-orb fixed bottom-0 -right-24 h-72 w-72 rounded-full blur-3xl opacity-70"
-        style={{ background: theme.orbB, animationDelay: "-5s" }}
-      />
+      <Animated3DBackground preset={shop.theme_preset} customBgUrl={shop.theme_bg_url} />
       <div className="relative z-10 w-full max-w-md card-3d rounded-3xl p-5">
         {content}
       </div>

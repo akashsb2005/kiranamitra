@@ -26,6 +26,7 @@ import { AlertsBell } from "@/components/AlertsBell";
 import { createClient } from "@/lib/supabase/client";
 import { cn, isEnvConfigured } from "@/lib/utils";
 import { getShopTheme, getThemeBackgroundStyle } from "@/lib/themes";
+import { Animated3DBackground } from "@/components/ui/Animated3DBackground";
 import type { ShopRole } from "@/types/database";
 
 interface AppShellProps {
@@ -128,6 +129,7 @@ export function AppShell({
       className="relative min-h-screen flex flex-col md:flex-row overflow-x-clip"
       style={bgStyle}
     >
+      <Animated3DBackground preset={themePreset} customBgUrl={themeBgUrl} />
       {/* Instant 0ms top progress indicator when switching screens */}
       {pendingHref && (
         <div

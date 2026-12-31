@@ -13,6 +13,7 @@ import {
   type TrackedOrderPayload,
 } from "@/components/storefront/OrderTrackerClient";
 import { getShopTheme, getThemeBackgroundStyle } from "@/lib/themes";
+import { Animated3DBackground } from "@/components/ui/Animated3DBackground";
 import type { PublicCatalogProduct } from "@/types/database";
 
 interface PublicShopInfo {
@@ -271,6 +272,7 @@ export function StorefrontClient({
 
   return (
     <div className="relative min-h-screen pb-28 overflow-x-clip" style={bgStyle}>
+      <Animated3DBackground preset={shop.theme_preset} customBgUrl={shop.theme_bg_url} />
       <header className="sticky top-0 z-20 border-b glass-bar px-4 py-3 shadow-[0_4px_20px_-14px_rgba(15,23,42,0.12)] pt-safe">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
