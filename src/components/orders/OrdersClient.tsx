@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   MessageCircle,
   Phone,
+  Plus,
   Receipt,
   X,
   XCircle,
@@ -17,7 +18,8 @@ import { formatINR, formatQty } from "@/lib/money";
 import { buildOrderStatusMessage, buildWhatsAppUrl } from "@/lib/whatsapp";
 import { Button } from "@/components/ui/Button";
 import { DualBillModal, type DualBillData } from "@/components/orders/DualBillModal";
-import type { Order, OrderStatus, Shop } from "@/types/database";
+import { ManualOrderModal } from "@/components/orders/ManualOrderModal";
+import type { Customer, Order, OrderStatus, Product, Shop } from "@/types/database";
 
 type OrderWithCustomer = Order & {
   customer?: { id: string; username?: string | null; udhaar_balance?: number } | null;
@@ -49,11 +51,15 @@ export function OrdersClient({
   isOwner,
   isWritable,
   initialOrders,
+  products = [],
+  customers = [],
 }: {
   shop: Shop;
   isOwner: boolean;
   isWritable: boolean;
   initialOrders: OrderWithCustomer[];
+  products?: Product[];
+  customers?: Customer[];
 }) {
   const shopId = shop.id;
   const shopName = shop.name;
@@ -63,6 +69,7 @@ export function OrdersClient({
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [dualBill, setDualBill] = useState<DualBillData | null>(null);
+  const [manualModalOpen, setManualModalOpen] = useState(false);
   const [proofModal, setProofModal] = useState<{
     order: OrderWithCustomer;
     signedUrl: string;
@@ -315,23 +322,33 @@ export function OrdersClient({
         </div>
       )}
 
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-extrabold text-slate-900">QR Orders</h2>
-        <button
-          type="button"
-          onClick={() => {
-            setLiveBadge(false);
-            playChime();
-          }}
-          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
-            liveBadge
-              ? "bg-amber-100 border-amber-300 text-amber-900 animate-pulse"
-              : "bg-teal-50 border-teal-200 text-teal-800"
-          }`}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2.5">
+          <h2 className="text-xl font-extrabold text-slate-900">Orders</h2>
+          <button
+            type="button"
+            onClick={() => {
+              setLiveBadge(false);
+              playChime();
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold border ${
+              liveBadge
+                ? "bg-amber-100 border-amber-300 text-amber-900 animate-pulse"
+                : "bg-teal-50 border-teal-200 text-teal-800"
+            }`}
+          >
+            <Bell className="h-3.5 w-3.5" />
+            Live
+          </button>
+        </div>
+        <Button
+          size="sm"
+          disabled={!isWritable}
+          onClick={() => setManualModalOpen(true)}
         >
-          <Bell className="h-3.5 w-3.5" />
-          Live alerts on
-        </button>
+          <Plus className="h-4 w-4" />
+          New Phone / Walk-in Order
+        </Button>
       </div>
 
       {orders.length === 0 ? (
@@ -358,6 +375,11 @@ export function OrdersClient({
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase text-slate-700">
                       {order.status}
                     </span>
+                    {order.order_source && order.order_source !== "qr" && (
+                      <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-bold uppercase text-sky-800">
+                        {order.order_source === "phone" ? "Phone Order" : "Walk-in"}
+                      </span>
+                    )}
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                         order.payment_status === "paid"
@@ -530,6 +552,20 @@ export function OrdersClient({
             </div>
           ))}
         </div>
+      )}
+      {manualModalOpen && (
+        <ManualOrderModal
+          shop={shop}
+          products={products}
+          customers={customers}
+          onCreated={(created) => {
+            setOrders((prev) => [created, ...prev.filter((o) => o.id !== created.id)]);
+            showToast(
+              `Order ${created.order_number} created — stock updated!`
+            );
+          }}
+          onClose={() => setManualModalOpen(false)}
+        />
       )}
       {dualBill && (
         <DualBillModal

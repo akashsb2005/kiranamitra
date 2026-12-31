@@ -294,6 +294,7 @@ export interface Order {
   note: string | null;
   payment_method: OrderPaymentMethod;
   payment_status: PaymentStatus;
+  order_source?: "qr" | "phone" | "walk_in";
   payment_provider: string;
   payment_ref: string | null;
   payment_proof_path?: string | null;
