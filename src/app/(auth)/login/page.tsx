@@ -22,7 +22,7 @@ function LoginForm() {
   const { locale, t } = useI18n();
   const nextParam = params.get("next");
   const safeNext = nextParam && nextParam.startsWith("/") ? nextParam : "/dashboard";
-  const [mode, setMode] = useState<"signin" | "signup">(
+  const [mode, setMode] = useState<"signin" | "signup" | "forgot">(
     params.get("mode") === "signup" ? "signup" : "signin"
   );
   const [fullName, setFullName] = useState("");
@@ -30,6 +30,7 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resetSent, setResetSent] = useState(false);
 
   const configured = isEnvConfigured();
 
@@ -78,8 +79,22 @@ function LoginForm() {
     }
 
     setLoading(true);
+    setResetSent(false);
     try {
       const supabase = createClient();
+
+      if (mode === "forgot") {
+        const origin = window.location.origin;
+        const { error: resetErr } = await supabase.auth.resetPasswordForEmail(
+          email.trim().toLowerCase(),
+          {
+            redirectTo: `${origin}/auth/callback?next=/reset-password`,
+          }
+        );
+        if (resetErr) throw resetErr;
+        setResetSent(true);
+        return;
+      }
 
       if (mode === "signup") {
         // Clear any previous shop owner session on this device before signing up a new owner
@@ -251,7 +266,31 @@ function LoginForm() {
               </div>
             )}
 
+            {resetSent && (
+              <div className="mt-4 rounded-2xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs font-semibold text-emerald-900">
+                Password reset link sent to <strong>{email}</strong>! Open your Inbox (or Spam
+                folder) and tap the link to set a new password.
+              </div>
+            )}
+
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              {mode === "forgot" && (
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-bold text-slate-800">Reset your password</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode("signin");
+                      setError(null);
+                      setResetSent(false);
+                    }}
+                    className="text-xs font-bold text-teal-700 hover:underline cursor-pointer"
+                  >
+                    ← Back to Sign In
+                  </button>
+                </div>
+              )}
+
               {mode === "signup" && (
                 <Input
                   label={t("auth.fullNameLabel")}
@@ -275,21 +314,42 @@ function LoginForm() {
                 placeholder="shop@example.com"
               />
 
-              <Input
-                label={t("auth.passwordLabel")}
-                name="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={6}
-                autoComplete={mode === "signup" ? "new-password" : "current-password"}
-                placeholder="••••••"
-              />
+              {mode !== "forgot" && (
+                <div className="space-y-1">
+                  <Input
+                    label={t("auth.passwordLabel")}
+                    name="password"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    autoComplete={mode === "signup" ? "new-password" : "current-password"}
+                    placeholder="••••••"
+                  />
+                  {mode === "signin" && (
+                    <div className="flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMode("forgot");
+                          setError(null);
+                          setResetSent(false);
+                        }}
+                        className="text-xs font-bold text-teal-700 hover:underline cursor-pointer pt-0.5"
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
 
               <Button type="submit" size="lg" className="w-full" disabled={loading}>
                 {loading
                   ? t("common.loading")
+                  : mode === "forgot"
+                  ? "Send Password Reset Link"
                   : mode === "signup"
                   ? t("auth.signUp")
                   : t("auth.signIn")}

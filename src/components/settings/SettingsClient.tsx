@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { BellRing, CheckCircle2, CreditCard, QrCode } from "lucide-react";
+import { BellRing, CheckCircle2, Copy, CreditCard, Eye, EyeOff, KeyRound, QrCode, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/provider";
 import { LOCALES } from "@/lib/i18n";
@@ -61,6 +61,57 @@ export function SettingsClient({
   const [subscribing, setSubscribing] = useState(false);
   const [notifStatus, setNotifStatus] = useState<"unknown" | "granted" | "default" | "denied">("unknown");
   const [notifMsg, setNotifMsg] = useState<string | null>(null);
+  const [newPw, setNewPw] = useState("");
+  const [confirmPw, setConfirmPw] = useState("");
+  const [showPw, setShowPw] = useState(false);
+  const [pwCopied, setPwCopied] = useState(false);
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwMsg, setPwMsg] = useState<string | null>(null);
+  const [pwErr, setPwErr] = useState<string | null>(null);
+
+  function generateOwnerPassword() {
+    const words = ["Kirana", "Shop", "Mitra", "Vyapar", "Store"];
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    const prefix = words[Math.floor(Math.random() * words.length)];
+    const arr = new Uint32Array(6);
+    crypto.getRandomValues(arr);
+    let suffix = "";
+    for (let i = 0; i < arr.length; i++) suffix += chars[arr[i] % chars.length];
+    const generated = `${prefix}@${suffix}`;
+    setNewPw(generated);
+    setConfirmPw(generated);
+    setShowPw(true);
+    setPwCopied(false);
+    setPwErr(null);
+    setPwMsg(null);
+  }
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setPwErr(null);
+    setPwMsg(null);
+    if (newPw.length < 6) {
+      setPwErr("Password must be at least 6 characters.");
+      return;
+    }
+    if (newPw !== confirmPw) {
+      setPwErr("Both passwords do not match.");
+      return;
+    }
+    setPwSaving(true);
+    try {
+      const supabase = createClient();
+      const { error: err } = await supabase.auth.updateUser({ password: newPw });
+      if (err) throw err;
+      setPwMsg("Password updated! Use this new password next time you sign in.");
+      setNewPw("");
+      setConfirmPw("");
+    } catch (err) {
+      setPwErr(err instanceof Error ? err.message : "Could not update password");
+    } finally {
+      setPwSaving(false);
+    }
+  }
 
   React.useEffect(() => {
     if (typeof window !== "undefined" && "Notification" in window) {
@@ -474,6 +525,102 @@ export function SettingsClient({
       </form>
 
       {isOwner && <StaffSection shopId={shop.id} isWritable={isWritable} />}
+
+      {/* Change / Regenerate Account Password */}
+      <form
+        onSubmit={handleChangePassword}
+        className="card-3d rounded-2xl p-4 space-y-3"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+              <KeyRound className="h-4 w-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-extrabold text-slate-900">
+                Change or Regenerate Password
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                Update your login password anytime without logging out.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={generateOwnerPassword}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-teal-50 border border-teal-200 px-3 py-1.5 text-xs font-bold text-teal-800 hover:bg-teal-100 cursor-pointer"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Generate Password
+          </button>
+        </div>
+
+        {pwErr && (
+          <p className="rounded-xl bg-red-50 border border-red-200 p-2.5 text-xs font-semibold text-red-700">
+            {pwErr}
+          </p>
+        )}
+        {pwMsg && (
+          <p className="rounded-xl bg-emerald-50 border border-emerald-200 p-2.5 text-xs font-bold text-emerald-800">
+            {pwMsg}
+          </p>
+        )}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Input
+            label="New Password"
+            type={showPw ? "text" : "password"}
+            minLength={6}
+            required
+            value={newPw}
+            onChange={(e) => setNewPw(e.target.value)}
+            placeholder="At least 6 characters"
+          />
+          <Input
+            label="Confirm New Password"
+            type={showPw ? "text" : "password"}
+            minLength={6}
+            required
+            value={confirmPw}
+            onChange={(e) => setConfirmPw(e.target.value)}
+            placeholder="Repeat new password"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" disabled={pwSaving}>
+            {pwSaving ? "Updating..." : "Save New Password"}
+          </Button>
+          {newPw && (
+            <>
+              <button
+                type="button"
+                onClick={() => setShowPw((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                {showPw ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                {showPw ? "Hide" : "Show"}
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(newPw);
+                    setPwCopied(true);
+                    setTimeout(() => setPwCopied(false), 2000);
+                  } catch {
+                    // Ignore
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                {pwCopied ? "Copied!" : "Copy"}
+              </button>
+            </>
+          )}
+        </div>
+      </form>
     </div>
   );
 }

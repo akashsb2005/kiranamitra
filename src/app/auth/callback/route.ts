@@ -11,6 +11,11 @@ export async function GET(request: Request) {
     const supabase = await createServerSupabaseClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error && data.user) {
+      // Always honor password reset redirects first
+      if (safeNext === "/reset-password" || safeNext.startsWith("/reset-password?")) {
+        return NextResponse.redirect(`${origin}/reset-password`);
+      }
+
       // Never send an existing shop owner back to /onboarding!
       const [{ data: membership }, { data: profile }] = await Promise.all([
         supabase
