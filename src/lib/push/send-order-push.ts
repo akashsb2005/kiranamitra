@@ -27,29 +27,44 @@ interface FirebaseServiceAccount {
 
 let cachedFcmToken: { token: string; expMs: number; projectId: string } | null = null;
 
-function parseFirebaseAccount(): FirebaseServiceAccount | null {
+function parseFirebaseAccount(): {
+  account: FirebaseServiceAccount | null;
+  error: string | null;
+} {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
-  if (!raw) return null;
+  if (!raw) {
+    return { account: null, error: "Firebase key missing" };
+  }
   try {
     const parsed = JSON.parse(raw) as Partial<FirebaseServiceAccount>;
-    if (!parsed.project_id || !parsed.client_email || !parsed.private_key) return null;
+    if (!parsed.project_id || !parsed.client_email || !parsed.private_key) {
+      return {
+        account: null,
+        error: "Invalid key JSON (missing project_id/client_email/private_key)",
+      };
+    }
     return {
-      project_id: parsed.project_id,
-      client_email: parsed.client_email,
-      private_key: parsed.private_key.replace(/\\n/g, "\n"),
+      account: {
+        project_id: parsed.project_id,
+        client_email: parsed.client_email,
+        private_key: parsed.private_key.replace(/\\n/g, "\n"),
+      },
+      error: null,
     };
   } catch {
-    return null;
+    return { account: null, error: "Invalid JSON in FIREBASE_SERVICE_ACCOUNT_JSON" };
   }
 }
 
 export function getPushConfigStatus() {
+  const fcm = parseFirebaseAccount();
   return {
     vapidConfigured: Boolean(
       process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() &&
         process.env.VAPID_PRIVATE_KEY?.trim()
     ),
-    fcmConfigured: Boolean(parseFirebaseAccount()),
+    fcmConfigured: Boolean(fcm.account),
+    fcmError: fcm.error,
   };
 }
 
@@ -121,12 +136,13 @@ export async function sendOrderPushToShop(params: {
   paymentMethod: string;
   reason: "new_order" | "upi_proof" | "test";
 }): Promise<PushDeliveryReport> {
+  const fcmCfg = parseFirebaseAccount();
   const report: PushDeliveryReport = {
     vapidConfigured: Boolean(
       process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim() &&
         process.env.VAPID_PRIVATE_KEY?.trim()
     ),
-    fcmConfigured: Boolean(parseFirebaseAccount()),
+    fcmConfigured: Boolean(fcmCfg.account),
     webSubscriptions: 0,
     webSent: 0,
     webFailed: 0,
@@ -152,7 +168,7 @@ export async function sendOrderPushToShop(params: {
   // 1) Native Android/iOS FCM Push (wakes completely swiped-closed APK & screen-off phones!)
   const nativeTask = (async () => {
     try {
-      const acct = parseFirebaseAccount();
+      const acct = fcmCfg.account;
       if (!acct) return;
 
       const { data: tokens, error: tokErr } = await admin

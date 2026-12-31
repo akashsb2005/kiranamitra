@@ -64,20 +64,27 @@ export function SettingsClient({
   const [pushDiag, setPushDiag] = useState<{
     vapidConfigured: boolean;
     fcmConfigured: boolean;
+    fcmError?: string | null;
     webSubscriptions: number;
     nativeTokens: number;
     tablesReady: { push_subscriptions: boolean; native_push_tokens: boolean };
   } | null>(null);
   const [sendingTestPush, setSendingTestPush] = useState(false);
 
-  React.useEffect(() => {
-    fetch(`/api/push/test?shop_id=${shop.id}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.ok) setPushDiag(d);
-      })
-      .catch(() => {});
+  const refreshPushDiag = React.useCallback(async () => {
+    try {
+      const r = await fetch(`/api/push/test?shop_id=${shop.id}`);
+      if (!r.ok) return;
+      const d = await r.json();
+      if (d?.ok) setPushDiag(d);
+    } catch {
+      // Ignore
+    }
   }, [shop.id]);
+
+  React.useEffect(() => {
+    refreshPushDiag();
+  }, [refreshPushDiag]);
 
   async function handleSendServerTestPush() {
     setNotifMsg(null);
@@ -176,7 +183,34 @@ export function SettingsClient({
   }
 
   React.useEffect(() => {
-    if (typeof window !== "undefined" && "Notification" in window) {
+    if (typeof window === "undefined") return;
+    const cap = (
+      window as unknown as {
+        Capacitor?: {
+          isNativePlatform?: () => boolean;
+          Plugins?: {
+            PushNotifications?: {
+              checkPermissions: () => Promise<{ receive: string }>;
+            };
+          };
+        };
+      }
+    ).Capacitor;
+
+    if (cap?.isNativePlatform?.() && cap.Plugins?.PushNotifications) {
+      cap.Plugins.PushNotifications.checkPermissions()
+        .then((perm) => {
+          if (perm.receive === "granted") setNotifStatus("granted");
+          else if (perm.receive === "denied") setNotifStatus("denied");
+          else setNotifStatus("default");
+        })
+        .catch(() => {
+          if ("Notification" in window) setNotifStatus(Notification.permission);
+        });
+      return;
+    }
+
+    if ("Notification" in window) {
       setNotifStatus(Notification.permission);
     }
   }, []);
@@ -210,8 +244,137 @@ export function SettingsClient({
       // Ignore audio errors
     }
 
+    // 1) Native Android / iOS APK (Capacitor FCM)
+    const cap = (
+      window as unknown as {
+        Capacitor?: {
+          isNativePlatform?: () => boolean;
+          getPlatform?: () => string;
+          Plugins?: {
+            PushNotifications?: {
+              checkPermissions: () => Promise<{ receive: string }>;
+              requestPermissions: () => Promise<{ receive: string }>;
+              register: () => Promise<void>;
+              removeAllListeners?: () => Promise<void>;
+              addListener: (
+                event: string,
+                cb: (data: { value?: string; error?: string }) => void
+              ) => Promise<{ remove: () => void }>;
+            };
+          };
+        };
+      }
+    ).Capacitor;
+
+    if (cap?.isNativePlatform?.() && cap.Plugins?.PushNotifications) {
+      try {
+        const push = cap.Plugins.PushNotifications;
+        let perm = await push.checkPermissions();
+        if (perm.receive !== "granted") {
+          perm = await push.requestPermissions();
+        }
+        if (perm.receive !== "granted") {
+          setNotifStatus("denied");
+          setNotifMsg(
+            "Blocked in Android settings. Open Phone Settings → Apps → KiranaMitra → Notifications → Allow."
+          );
+          return;
+        }
+        setNotifStatus("granted");
+
+        const result = await new Promise<{ ok: boolean; msg: string }>((resolve) => {
+          let settled = false;
+          let regHandle: { remove: () => void } | null = null;
+          let errHandle: { remove: () => void } | null = null;
+          const cleanup = () => {
+            try {
+              regHandle?.remove();
+            } catch {
+              // Ignore
+            }
+            try {
+              errHandle?.remove();
+            } catch {
+              // Ignore
+            }
+          };
+          const finish = (ok: boolean, msg: string) => {
+            if (settled) return;
+            settled = true;
+            cleanup();
+            resolve({ ok, msg });
+          };
+          const timer = setTimeout(() => {
+            finish(
+              false,
+              "Permission allowed, but no FCM token arrived (check that FIREBASE_GOOGLE_SERVICES_JSON is set in GitHub Secrets and reinstall the APK)."
+            );
+          }, 8000);
+
+          push
+            .addListener("registration", async (token) => {
+              clearTimeout(timer);
+              if (!token.value) {
+                finish(false, "Received empty FCM token from Android.");
+                return;
+              }
+              try {
+                const res = await fetch("/api/push/native", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    shop_id: shop.id,
+                    token: token.value,
+                    platform: cap.getPlatform?.() === "ios" ? "ios" : "android",
+                  }),
+                });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                  finish(false, `Could not save FCM token: ${body.error || `HTTP ${res.status}`}`);
+                  return;
+                }
+                finish(true, "Android APK registered for closed-app FCM push! Tap 'Send Closed-App Test Push' to verify.");
+              } catch (err) {
+                finish(false, err instanceof Error ? err.message : "Failed to save FCM token.");
+              }
+            })
+            .then((h) => {
+              regHandle = h;
+              if (settled) cleanup();
+            })
+            .catch(() => {});
+
+          push
+            .addListener("registrationError", (err) => {
+              clearTimeout(timer);
+              finish(
+                false,
+                `Android FCM error: ${err.error || "google-services.json missing in this APK build."}`
+              );
+            })
+            .then((h) => {
+              errHandle = h;
+              if (settled) cleanup();
+            })
+            .catch(() => {});
+
+          push.register().catch((err) => {
+            clearTimeout(timer);
+            finish(false, err instanceof Error ? err.message : "Native push register failed.");
+          });
+        });
+
+        setNotifMsg(result.msg);
+        await refreshPushDiag();
+      } catch (err) {
+        setNotifMsg(err instanceof Error ? err.message : "Could not register Android push.");
+      }
+      return;
+    }
+
+    // 2) Chrome / Edge / Installed PWA (Web Push VAPID)
     if (typeof window === "undefined" || !("Notification" in window)) {
-      setNotifMsg("Ring chime tested! Use Chrome Android for system notifications.");
+      setNotifMsg("Ring chime tested! Use Chrome Android or the APK for system notifications.");
       return;
     }
 
@@ -221,6 +384,46 @@ export function SettingsClient({
         : await Notification.requestPermission();
     setNotifStatus(perm);
     if (perm === "granted") {
+      let webRegisteredMsg = "";
+      const vapidKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY?.trim();
+      if (vapidKey && "serviceWorker" in navigator && "PushManager" in window) {
+        try {
+          const reg = await navigator.serviceWorker.ready;
+          let sub = await reg.pushManager.getSubscription();
+          if (!sub) {
+            const padding = "=".repeat((4 - (vapidKey.length % 4)) % 4);
+            const base64 = (vapidKey + padding).replace(/-/g, "+").replace(/_/g, "/");
+            const rawData = atob(base64);
+            const buf = new ArrayBuffer(rawData.length);
+            const appServerKey = new Uint8Array(buf);
+            for (let i = 0; i < rawData.length; ++i) appServerKey[i] = rawData.charCodeAt(i);
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true,
+              applicationServerKey: appServerKey,
+            });
+          }
+          const json = sub.toJSON();
+          const res = await fetch("/api/push/subscribe", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              shop_id: shop.id,
+              endpoint: sub.endpoint,
+              p256dh: json.keys?.p256dh,
+              auth: json.keys?.auth,
+            }),
+          });
+          if (res.ok) {
+            webRegisteredMsg = " Phone registered for closed-app Web Push!";
+          } else {
+            const body = await res.json().catch(() => ({}));
+            webRegisteredMsg = ` (Could not save push subscription: ${body.error || res.status})`;
+          }
+        } catch (err) {
+          webRegisteredMsg = ` (Web Push subscribe error: ${err instanceof Error ? err.message : "failed"})`;
+        }
+      }
+
       if ("serviceWorker" in navigator) {
         navigator.serviceWorker.ready
           .then((reg) =>
@@ -235,7 +438,8 @@ export function SettingsClient({
           )
           .catch(() => {});
       }
-      setNotifMsg("Allowed in device settings! Test ring & notification sent.");
+      setNotifMsg(`Allowed in device settings!${webRegisteredMsg}`);
+      await refreshPushDiag();
     } else if (perm === "denied") {
       setNotifMsg("Blocked in device settings. Open Phone Settings → Notifications → Allow KiranaMitra.");
     }
@@ -363,19 +567,30 @@ export function SettingsClient({
           </span>
         </div>
         {pushDiag && (
-          <div className="grid grid-cols-2 gap-2 text-[11px]">
-            <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
-              <p className="font-bold text-slate-600">Chrome / PWA Push</p>
-              <p className={pushDiag.vapidConfigured ? "font-extrabold text-emerald-700" : "font-extrabold text-rose-600"}>
-                {pushDiag.vapidConfigured ? `Keys OK · ${pushDiag.webSubscriptions} phone(s)` : "VAPID keys missing"}
-              </p>
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-2 text-[11px]">
+              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+                <p className="font-bold text-slate-600">Chrome / PWA Push</p>
+                <p className={pushDiag.vapidConfigured ? "font-extrabold text-emerald-700" : "font-extrabold text-rose-600"}>
+                  {pushDiag.vapidConfigured ? `Keys OK · ${pushDiag.webSubscriptions} phone(s)` : "VAPID keys missing"}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
+                <p className="font-bold text-slate-600">Android APK (FCM)</p>
+                <p className={pushDiag.fcmConfigured ? "font-extrabold text-emerald-700" : "font-extrabold text-rose-600"}>
+                  {pushDiag.fcmConfigured
+                    ? `Keys OK · ${pushDiag.nativeTokens} APK(s)`
+                    : pushDiag.fcmError || "Firebase key missing"}
+                </p>
+              </div>
             </div>
-            <div className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2">
-              <p className="font-bold text-slate-600">Android APK (FCM)</p>
-              <p className={pushDiag.fcmConfigured ? "font-extrabold text-emerald-700" : "font-extrabold text-rose-600"}>
-                {pushDiag.fcmConfigured ? `Keys OK · ${pushDiag.nativeTokens} APK(s)` : "Firebase key missing"}
+            {(!pushDiag.tablesReady.push_subscriptions || !pushDiag.tablesReady.native_push_tokens) && (
+              <p className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-[11px] font-bold text-rose-700">
+                Database table missing in Supabase:{" "}
+                {!pushDiag.tablesReady.push_subscriptions ? "run migration 0019 " : ""}
+                {!pushDiag.tablesReady.native_push_tokens ? "run migration 0020" : ""}
               </p>
-            </div>
+            )}
           </div>
         )}
         {notifMsg && (

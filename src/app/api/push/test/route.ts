@@ -53,6 +53,7 @@ export async function GET(request: Request) {
     ok: true,
     vapidConfigured: cfg.vapidConfigured,
     fcmConfigured: cfg.fcmConfigured,
+    fcmError: cfg.fcmError,
     webSubscriptions: webRes.error ? 0 : webRes.count ?? 0,
     nativeTokens: nativeRes.error ? 0 : nativeRes.count ?? 0,
     tablesReady: {

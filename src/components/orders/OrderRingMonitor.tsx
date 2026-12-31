@@ -107,6 +107,7 @@ export function OrderRingMonitor({ shopId }: { shopId: string }) {
   const audioCtxRef = useRef<AudioContext | null>(null);
   const ringTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const seenIdsRef = useRef<Set<string>>(new Set());
+  const nativeListenersBoundRef = useRef(false);
 
   const stopRinging = useCallback(() => {
     if (ringTimerRef.current) {
@@ -247,23 +248,29 @@ export function OrderRingMonitor({ shopId }: { shopId: string }) {
       }
       if (perm.receive !== "granted") return false;
 
-      await push.addListener("registration", async (token) => {
-        if (!token.value) return;
-        await fetch("/api/push/native", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            shop_id: shopId,
-            token: token.value,
-            platform: cap.getPlatform?.() === "ios" ? "ios" : "android",
-          }),
-        }).catch(() => {});
-      });
+      if (!nativeListenersBoundRef.current) {
+        nativeListenersBoundRef.current = true;
+        await push.addListener("registration", async (token) => {
+          if (!token.value) return;
+          const res = await fetch("/api/push/native", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              shop_id: shopId,
+              token: token.value,
+              platform: cap.getPlatform?.() === "ios" ? "ios" : "android",
+            }),
+          }).catch(() => null);
+          if (res && !res.ok) {
+            nativeListenersBoundRef.current = false;
+          }
+        });
 
-      await push.addListener("pushNotificationActionPerformed", (action) => {
-        const url = action.notification?.data?.url || "/orders";
-        router.push(url);
-      });
+        await push.addListener("pushNotificationActionPerformed", (action) => {
+          const url = action.notification?.data?.url || "/orders";
+          router.push(url);
+        });
+      }
 
       await push.register();
       return true;
@@ -315,6 +322,23 @@ export function OrderRingMonitor({ shopId }: { shopId: string }) {
       }
     }
 
+    const isNative = Boolean(
+      (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
+    );
+
+    if (isNative) {
+      const nativeOk = await registerNativeFcmPush();
+      setPermState(nativeOk ? "granted" : "denied");
+      setShowPromptModal(false);
+      localStorage.setItem("kirana_notif_prompted", "1");
+      setStatusMsg(
+        nativeOk
+          ? "Notifications & Order Ring enabled! Your phone will ring on orders even when the app is closed."
+          : "Notifications blocked in Android Settings. Allow KiranaMitra in Phone Settings → Notifications."
+      );
+      return;
+    }
+
     if (typeof window === "undefined" || !("Notification" in window)) {
       setPermState("unsupported");
       setShowPromptModal(false);
@@ -332,12 +356,9 @@ export function OrderRingMonitor({ shopId }: { shopId: string }) {
     localStorage.setItem("kirana_notif_prompted", "1");
 
     if (result === "granted") {
-      const [webOk, nativeOk] = await Promise.all([
-        registerWebPush(),
-        registerNativeFcmPush(),
-      ]);
+      const webOk = await registerWebPush();
       setStatusMsg(
-        webOk || nativeOk
+        webOk
           ? "Notifications & Order Ring enabled! Your phone will ring on orders even when the app is closed."
           : "Notifications & Order Ring allowed in your phone settings!"
       );
@@ -354,6 +375,22 @@ export function OrderRingMonitor({ shopId }: { shopId: string }) {
     if (localStorage.getItem("kirana_order_ring_muted") === "1") {
       setSoundEnabled(false);
     }
+
+    const isNative = Boolean(
+      (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()
+    );
+    if (isNative) {
+      registerNativeFcmPush()
+        .then((ok) => setPermState(ok ? "granted" : "default"))
+        .catch(() => {});
+      const unlock = () => {
+        ensureAudioCtx();
+        window.removeEventListener("pointerdown", unlock);
+      };
+      window.addEventListener("pointerdown", unlock, { passive: true });
+      return () => window.removeEventListener("pointerdown", unlock);
+    }
+
     if (!("Notification" in window)) {
       setPermState("unsupported");
       return;
@@ -364,10 +401,7 @@ export function OrderRingMonitor({ shopId }: { shopId: string }) {
 
     if (current === "granted") {
       registerWebPush().catch(() => {});
-      registerNativeFcmPush().catch(() => {});
     } else if (current === "default") {
-      // Also auto-trigger native Android APK FCM registration if inside Capacitor
-      registerNativeFcmPush().catch(() => {});
       const snoozed = sessionStorage.getItem("kirana_notif_snoozed") === "1";
       if (!snoozed) {
         setShowPromptModal(true);
