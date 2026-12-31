@@ -33,13 +33,31 @@ export default async function OrderStatusPage({
   const { data: order } = await admin
     .from("orders")
     .select(
-      "id, order_number, customer_name, fulfillment_type, payment_method, payment_status, status, total_amount, payment_proof_path, payment_proof_uploaded_at, created_at, updated_at, order_items(product_name_snapshot, unit_snapshot, qty, line_total)"
+      "id, order_number, customer_id, customer_phone, customer_order_seq, customer_name, fulfillment_type, payment_method, payment_status, status, total_amount, payment_proof_path, payment_proof_uploaded_at, created_at, updated_at, order_items(product_name_snapshot, unit_snapshot, qty, line_total)"
     )
     .eq("id", orderId)
     .eq("shop_id", shop.id)
     .maybeSingle();
 
   if (!order) notFound();
+
+  // Show ONLY this customer's isolated order number (Order #1, #2...), NEVER shop-wide total!
+  let customerSeq = Number(order.customer_order_seq ?? 0);
+  if (!customerSeq) {
+    const countQuery = admin
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("shop_id", shop.id)
+      .lte("created_at", order.created_at);
+    if (order.customer_id) {
+      countQuery.eq("customer_id", order.customer_id);
+    } else {
+      countQuery.eq("customer_phone", order.customer_phone);
+    }
+    const { count } = await countQuery;
+    customerSeq = Math.max(1, count ?? 1);
+  }
+  const customerOrderLabel = `Order #${customerSeq}`;
 
   let payment: { upiUri?: string; upiId?: string } | null = null;
   if (
@@ -49,7 +67,7 @@ export default async function OrderStatusPage({
     order.status !== "cancelled"
   ) {
     const init = getPaymentProvider("manual_upi").initiate({
-      orderNumber: order.order_number,
+      orderNumber: `ORDER-${customerSeq}`,
       amount: Number(order.total_amount),
       shopName: shop.upi_payee_name || shop.name,
       upiId: shop.upi_id,
@@ -69,7 +87,7 @@ export default async function OrderStatusPage({
     },
     order: {
       order_id: order.id,
-      order_number: order.order_number,
+      order_number: customerOrderLabel,
       customer_name: order.customer_name,
       fulfillment_type: order.fulfillment_type as FulfillmentType,
       payment_method: order.payment_method as OrderPaymentMethod,

@@ -46,7 +46,7 @@ export default async function CustomerAccountPage({
         admin
           .from("orders")
           .select(
-            "id, order_number, status, payment_method, payment_status, subtotal, gst_total, total_amount, fulfillment_type, delivery_address, bill_id, created_at, order_items(id, product_name_snapshot, unit_snapshot, qty, unit_sell_price, gst_rate, gst_amount, line_total)"
+            "id, order_number, customer_order_seq, status, payment_method, payment_status, subtotal, gst_total, total_amount, fulfillment_type, delivery_address, bill_id, created_at, order_items(id, product_name_snapshot, unit_snapshot, qty, unit_sell_price, gst_rate, gst_amount, line_total)"
           )
           .eq("shop_id", shop.id)
           .eq("customer_id", customer.id)

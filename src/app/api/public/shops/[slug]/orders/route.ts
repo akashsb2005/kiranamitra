@@ -120,12 +120,43 @@ export async function POST(
             upiPayeeName: order.upi_payee_name,
           });
 
-    // Fire high-priority Web Push to wake owner/staff phones even when browser/PWA is closed
+    // Compute isolated per-customer order sequence (Customer sees "Order #1", #2, #3... NOT shop total!)
     const { data: orderMeta } = await admin
       .from("orders")
-      .select("shop_id")
+      .select("shop_id, customer_id, customer_phone, customer_order_seq, created_at")
       .eq("id", order.order_id)
       .maybeSingle();
+
+    let customerSeq = Number(orderMeta?.customer_order_seq ?? 0);
+    if (!customerSeq && orderMeta?.shop_id) {
+      const countQuery = admin
+        .from("orders")
+        .select("id", { count: "exact", head: true })
+        .eq("shop_id", orderMeta.shop_id)
+        .lte("created_at", orderMeta.created_at);
+      if (orderMeta.customer_id) {
+        countQuery.eq("customer_id", orderMeta.customer_id);
+      } else {
+        countQuery.eq("customer_phone", orderMeta.customer_phone);
+      }
+      const { count } = await countQuery;
+      customerSeq = Math.max(1, count ?? 1);
+    }
+    const customerOrderLabel = `Order #${customerSeq || 1}`;
+
+    // Re-build payment reference using customer's OWN order label (no shop-wide order count leaked!)
+    const safePayment =
+      order.payment_method === "udhaar"
+        ? payment
+        : getPaymentProvider(order.payment_method === "upi" ? "manual_upi" : "cash").initiate({
+            orderNumber: `ORDER-${customerSeq || 1}`,
+            amount: Number(order.total_amount),
+            shopName: order.upi_payee_name || slug,
+            upiId: order.upi_id,
+            upiPayeeName: order.upi_payee_name,
+          });
+
+    // Owner push notification keeps internal shop order_number (ORD-XXXX)
     if (orderMeta?.shop_id) {
       await sendOrderPushToShop({
         shopId: orderMeta.shop_id,
@@ -141,7 +172,8 @@ export async function POST(
       ok: true,
       order: {
         order_id: order.order_id,
-        order_number: order.order_number,
+        order_number: customerOrderLabel,
+        customer_order_seq: customerSeq || 1,
         customer_username: order.customer_username ?? null,
         previous_balance: Number(order.previous_balance ?? 0),
         subtotal: Number(order.subtotal ?? order.total_amount),
@@ -150,7 +182,7 @@ export async function POST(
         payment_status: order.payment_status,
         payment_method: order.payment_method,
       },
-      payment,
+      payment: safePayment,
     });
   } catch (err) {
     return NextResponse.json(

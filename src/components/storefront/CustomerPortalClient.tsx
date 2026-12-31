@@ -44,6 +44,7 @@ interface CustomerOrderItem {
 interface CustomerOrder {
   id: string;
   order_number: string;
+  customer_order_seq?: number | null;
   status: string;
   payment_method: string;
   payment_status: string;
@@ -383,12 +384,12 @@ export function CustomerPortalClient({
                     No completed bills yet. Bills appear here automatically when the shop completes your order.
                   </div>
                 ) : (
-                  bills.map((b) => (
+                  bills.map((b, idx) => (
                     <div key={b.id} className="card-3d rounded-3xl p-4 space-y-3">
                       <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
                         <div>
                           <p className="text-sm font-extrabold text-slate-900">
-                            {b.bill_number}
+                            Bill #{bills.length - idx}
                           </p>
                           <p className="text-[11px] text-slate-500">
                             {new Date(b.billed_at).toLocaleString("en-IN")} ·{" "}
@@ -465,7 +466,7 @@ export function CustomerPortalClient({
                     You have not placed any orders yet.
                   </div>
                 ) : (
-                  orders.map((o) => (
+                  orders.map((o, idx) => (
                     <Link
                       key={o.id}
                       href={`/s/${shop.slug}/order/${o.id}`}
@@ -474,7 +475,7 @@ export function CustomerPortalClient({
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <p className="text-sm font-extrabold text-slate-900">
-                            {o.order_number}
+                            Order #{o.customer_order_seq ?? orders.length - idx}
                           </p>
                           <p className="text-[11px] text-slate-500">
                             {new Date(o.created_at).toLocaleString("en-IN")} ·{" "}
