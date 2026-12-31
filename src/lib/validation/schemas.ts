@@ -1,7 +1,29 @@
 import { z } from "zod";
 import { isValidIndianPhone, normalizeIndianPhone } from "@/lib/utils";
 
-export const PRODUCT_UNITS = ["pcs", "kg", "g", "l", "ml", "pack", "dozen"] as const;
+export const PRODUCT_UNITS = [
+  "pcs",
+  "kg",
+  "g",
+  "l",
+  "ml",
+  "pack",
+  "dozen",
+  "box",
+  "carton",
+  "bag",
+  "sack",
+  "quintal",
+  "tin",
+  "jar",
+  "bottle",
+  "bundle",
+  "ream",
+  "set",
+  "pair",
+  "meter",
+  "ft",
+] as const;
 
 export const indianPhoneSchema = z
   .string()
@@ -24,6 +46,8 @@ export const shopOnboardingSchema = z.object({
     ),
   phone: indianPhoneSchema,
   default_locale: z.enum(["en", "kn"]).default("en"),
+  business_type: z.string().trim().max(50).default("grocery"),
+  business_type_label: z.string().trim().max(60).optional().or(z.literal("")),
   address: z.string().trim().max(200).optional().or(z.literal("")),
   city: z.string().trim().max(80).optional().or(z.literal("")),
   pincode: z
@@ -66,6 +90,8 @@ export const productSchema = z
     name_local: z.string().trim().max(120).optional().or(z.literal("")),
     category_id: z.string().uuid().optional().nullable().or(z.literal("")),
     barcode: z.string().trim().max(64).optional().or(z.literal("")),
+    brand: z.string().trim().max(80).optional().or(z.literal("")),
+    hsn_code: z.string().trim().max(24).optional().or(z.literal("")),
     unit: z.enum(PRODUCT_UNITS).default("pcs"),
     allow_loose_weight: z.boolean().default(false),
     buy_price: z.coerce.number().min(0, "Buy price cannot be negative").max(1_000_000),

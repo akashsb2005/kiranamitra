@@ -760,7 +760,7 @@ export function ReportsClient({
             Love KiranaMitra? Share with Shop Friends
           </p>
           <h3 className="mt-1 text-base font-extrabold">
-            Help another kirana owner save time &amp; track every rupee of profit
+            Help another shop or wholesale owner save time &amp; track every rupee of profit
           </h3>
           <p className="mt-0.5 text-xs text-teal-100/85">
             Fast billing, QR &amp; phone orders, live stock updates, Udhaar ledger &amp; GST reports.

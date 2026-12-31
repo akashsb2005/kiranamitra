@@ -1,6 +1,27 @@
 export type Locale = "en" | "kn";
 export type ShopRole = "owner" | "staff";
-export type ProductUnit = "pcs" | "kg" | "g" | "l" | "ml" | "pack" | "dozen";
+export type ProductUnit =
+  | "pcs"
+  | "kg"
+  | "g"
+  | "l"
+  | "ml"
+  | "pack"
+  | "dozen"
+  | "box"
+  | "carton"
+  | "bag"
+  | "sack"
+  | "quintal"
+  | "tin"
+  | "jar"
+  | "bottle"
+  | "bundle"
+  | "ream"
+  | "set"
+  | "pair"
+  | "meter"
+  | "ft";
 export type StockMovementType =
   | "stock_in"
   | "sale"
@@ -59,6 +80,8 @@ export interface Shop {
   allow_negative_stock: boolean;
   staff_can_confirm_payment: boolean;
   gst_inclusive?: boolean;
+  business_type?: string | null;
+  business_type_label?: string | null;
   theme_preset?: string | null;
   theme_bg_url?: string | null;
   subscription_status: SubscriptionStatus;
@@ -111,6 +134,8 @@ export interface Product {
   name: string;
   name_local: string | null;
   barcode: string | null;
+  brand?: string | null;
+  hsn_code?: string | null;
   unit: ProductUnit;
   allow_loose_weight: boolean;
   buy_price: number;

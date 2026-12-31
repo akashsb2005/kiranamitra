@@ -37,7 +37,7 @@ export function buildUpiPayUri(params: {
   note?: string;
 }): string {
   const cleanPa = params.upiId.trim().replace(/\s+/g, "");
-  const cleanPn = encodeURIComponent(sanitizeUpiName(params.payeeName) || "Kirana Shop");
+  const cleanPn = encodeURIComponent(sanitizeUpiName(params.payeeName) || "Retail Shop");
   const parts = [`pa=${cleanPa}`, `pn=${cleanPn}`, "cu=INR"];
 
   if (params.amount !== undefined && params.amount > 0) {

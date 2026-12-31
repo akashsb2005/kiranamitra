@@ -5,9 +5,9 @@ import { getRequestLocale } from "@/lib/auth/context";
 import { PwaRegister } from "@/components/PwaRegister";
 
 export const metadata: Metadata = {
-  title: "KiranaMitra — Simple Digital Counter for Indian Shops",
+  title: "KiranaMitra — Smart Digital Counter for Retail & Wholesale Shops",
   description:
-    "Mobile-first SaaS PWA for Indian kirana & grocery stores: barcode stock, offline billing, QR ordering, UPI/Cash, Udhaar ledger & Kannada support.",
+    "Mobile-first SaaS PWA for Indian retail & wholesale shops (grocery, spices, dry fruits, stationery, textiles, bakery, furniture & more): barcode stock, GST billing, QR ordering, UPI/Cash, Udhaar 360° & Kannada support.",
   manifest: "/manifest.webmanifest",
 };
 

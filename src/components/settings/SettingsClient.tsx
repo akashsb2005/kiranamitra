@@ -6,6 +6,7 @@ import { CheckCircle2, CreditCard, QrCode } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/provider";
 import { LOCALES } from "@/lib/i18n";
+import { BUSINESS_GROUPS, BUSINESS_TYPES, getBusinessType } from "@/lib/business-types";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { StaffSection } from "@/components/settings/StaffSection";
@@ -52,6 +53,8 @@ export function SettingsClient({
   const [acceptPublicOrders, setAcceptPublicOrders] = useState(shop.accept_public_orders);
   const [allowDelivery, setAllowDelivery] = useState(shop.allow_delivery);
   const [gstInclusive, setGstInclusive] = useState(shop.gst_inclusive ?? true);
+  const [businessType, setBusinessType] = useState(shop.business_type ?? "grocery");
+  const [businessTypeLabel, setBusinessTypeLabel] = useState(shop.business_type_label ?? "");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +80,8 @@ export function SettingsClient({
           accept_public_orders: acceptPublicOrders,
           allow_delivery: allowDelivery,
           gst_inclusive: gstInclusive,
+          business_type: businessType,
+          business_type_label: businessType === "custom" ? businessTypeLabel.trim() || null : null,
           default_locale: locale,
         })
         .eq("id", shop.id);
@@ -264,6 +269,40 @@ export function SettingsClient({
           onChange={(e) => setAddress(e.target.value)}
           disabled={!isOwner}
         />
+
+        <div className="space-y-2 border-t border-slate-100 pt-4">
+          <label className="block text-xs font-bold text-slate-700">
+            Shop / Business Type
+          </label>
+          <select
+            value={businessType}
+            disabled={!isOwner}
+            onChange={(e) => setBusinessType(e.target.value)}
+            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium min-h-[44px]"
+          >
+            {BUSINESS_GROUPS.map((group) => (
+              <optgroup key={group} label={group}>
+                {BUSINESS_TYPES.filter((b) => b.group === group).map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <p className="text-[11px] text-slate-500">
+            {getBusinessType(businessType).description}
+          </p>
+          {businessType === "custom" && (
+            <Input
+              label="Custom Shop Category"
+              value={businessTypeLabel}
+              disabled={!isOwner}
+              onChange={(e) => setBusinessTypeLabel(e.target.value)}
+              placeholder="e.g. Organic Honey Store"
+            />
+          )}
+        </div>
 
         <div className="border-t border-slate-100 pt-4 space-y-3">
           <h3 className="text-sm font-bold text-slate-900">{t("settings.upiInfo")}</h3>

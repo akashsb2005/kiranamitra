@@ -32,6 +32,7 @@ export default async function ProductsPage({
   return (
     <ProductsClient
       shopId={ctx.shop.id}
+      businessType={ctx.shop.business_type}
       isWritable={ctx.isWritable}
       initialProducts={(products ?? []) as Product[]}
       initialCategories={(categories ?? []) as Category[]}

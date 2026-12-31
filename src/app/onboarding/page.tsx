@@ -5,6 +5,7 @@ import { AlertCircle, Store } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useI18n } from "@/lib/i18n/provider";
 import { shopOnboardingSchema } from "@/lib/validation/schemas";
+import { BUSINESS_GROUPS, BUSINESS_TYPES, getBusinessType } from "@/lib/business-types";
 import { isEnvConfigured, slugify } from "@/lib/utils";
 import { LanguageSwitcher } from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/Button";
@@ -25,6 +26,9 @@ export default function OnboardingPage() {
   const [pincode, setPincode] = useState("");
   const [address, setAddress] = useState("");
   const [defaultLocale, setDefaultLocale] = useState<Locale>(locale);
+  const [businessType, setBusinessType] = useState("grocery");
+  const [businessTypeLabel, setBusinessTypeLabel] = useState("");
+  const [addStarterCategories, setAddStarterCategories] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -95,6 +99,8 @@ export default function OnboardingPage() {
       slug,
       phone,
       default_locale: defaultLocale,
+      business_type: businessType,
+      business_type_label: businessType === "custom" ? businessTypeLabel : "",
       address,
       city,
       pincode,
@@ -133,6 +139,36 @@ export default function OnboardingPage() {
 
       if (typeof createdShopId === "string" && createdShopId) {
         document.cookie = `kirana_active_shop_id=${createdShopId}; path=/; max-age=31536000; SameSite=Lax`;
+
+        // Non-fatal: save selected shop/business type & starter categories
+        try {
+          await supabase
+            .from("shops")
+            .update({
+              business_type: parsed.data.business_type,
+              business_type_label: parsed.data.business_type_label || null,
+            })
+            .eq("id", createdShopId);
+        } catch {
+          // Ignore if migration 0017 not run yet
+        }
+
+        if (addStarterCategories) {
+          try {
+            const cfg = getBusinessType(parsed.data.business_type);
+            if (cfg.starterCategories.length > 0) {
+              await supabase.from("categories").insert(
+                cfg.starterCategories.map((catName, idx) => ({
+                  shop_id: createdShopId,
+                  name: catName,
+                  sort_order: idx + 1,
+                }))
+              );
+            }
+          } catch {
+            // Non-fatal if categories insert fails
+          }
+        }
       }
       setLocale(parsed.data.default_locale);
       // Hard navigation opens the brand-new shop cleanly with zero stale cache
@@ -212,6 +248,49 @@ export default function OnboardingPage() {
               onChange={(e) => setNameLocal(e.target.value)}
               placeholder="ಶ್ರೀ ಲಕ್ಷ್ಮಿ ಪ್ರಾವಿಷನ್ ಸ್ಟೋರ್"
             />
+
+            <div className="space-y-2 rounded-2xl border border-teal-100 bg-teal-50/40 p-3.5">
+              <label className="block text-xs font-bold text-slate-800">
+                Shop / Business Type
+              </label>
+              <select
+                value={businessType}
+                onChange={(e) => setBusinessType(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium min-h-[44px]"
+              >
+                {BUSINESS_GROUPS.map((group) => (
+                  <optgroup key={group} label={group}>
+                    {BUSINESS_TYPES.filter((b) => b.group === group).map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+              <p className="text-[11px] text-slate-600">
+                {getBusinessType(businessType).description}
+              </p>
+              {businessType === "custom" && (
+                <Input
+                  label="Custom Shop Category"
+                  value={businessTypeLabel}
+                  onChange={(e) => setBusinessTypeLabel(e.target.value)}
+                  placeholder="e.g. Organic Honey Store, Toy Depot"
+                />
+              )}
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 pt-0.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={addStarterCategories}
+                  onChange={(e) => setAddStarterCategories(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-teal-700"
+                />
+                <span>
+                  Auto-add starter categories ({getBusinessType(businessType).starterCategories.slice(0, 3).join(", ")}...)
+                </span>
+              </label>
+            </div>
 
             <Input
               label={t("onboarding.shopSlug")}

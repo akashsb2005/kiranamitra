@@ -32,7 +32,8 @@ import {
   GST_RATES,
   isLowStock,
 } from "@/lib/money";
-import { PRODUCT_UNITS, productSchema, stockAdjustSchema } from "@/lib/validation/schemas";
+import { productSchema, stockAdjustSchema } from "@/lib/validation/schemas";
+import { UNIT_LABELS, getOrderedUnitsForShop } from "@/lib/business-types";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { CameraBarcodeScanner } from "@/components/CameraBarcodeScanner";
@@ -40,6 +41,7 @@ import type { Category, Product, ProductUnit } from "@/types/database";
 
 interface ProductsClientProps {
   shopId: string;
+  businessType?: string | null;
   isWritable: boolean;
   initialProducts: Product[];
   initialCategories: Category[];
@@ -53,6 +55,8 @@ interface ProductFormState {
   name_local: string;
   category_id: string;
   barcode: string;
+  brand: string;
+  hsn_code: string;
   unit: ProductUnit;
   allow_loose_weight: boolean;
   buy_price: string;
@@ -70,6 +74,8 @@ const EMPTY_FORM: ProductFormState = {
   name_local: "",
   category_id: "",
   barcode: "",
+  brand: "",
+  hsn_code: "",
   unit: "pcs",
   allow_loose_weight: false,
   buy_price: "0",
@@ -87,6 +93,7 @@ const SELECT_CLS =
 
 export function ProductsClient({
   shopId,
+  businessType,
   isWritable,
   initialProducts,
   initialCategories,
@@ -173,6 +180,8 @@ export function ProductsClient({
       name_local: p.name_local ?? "",
       category_id: p.category_id ?? "",
       barcode: p.barcode ?? "",
+      brand: p.brand ?? "",
+      hsn_code: p.hsn_code ?? "",
       unit: p.unit,
       allow_loose_weight: p.allow_loose_weight,
       buy_price: String(p.buy_price),
@@ -251,6 +260,8 @@ export function ProductsClient({
         name_local: parsed.data.name_local || null,
         category_id: parsed.data.category_id || null,
         barcode: parsed.data.barcode || null,
+        brand: parsed.data.brand || null,
+        hsn_code: parsed.data.hsn_code || null,
         unit: parsed.data.unit,
         allow_loose_weight: parsed.data.allow_loose_weight,
         buy_price: parsed.data.buy_price,
@@ -788,6 +799,22 @@ export function ProductsClient({
                   placeholder="ಸೋನಾ ಮಸೂರಿ ಅಕ್ಕಿ"
                 />
 
+                {/* Optional Brand & GST HSN Code */}
+                <div className="grid grid-cols-2 gap-3">
+                  <Input
+                    label={`Brand (${t("common.optional")})`}
+                    value={form.brand}
+                    onChange={(e) => setForm({ ...form, brand: e.target.value })}
+                    placeholder="e.g. Classmate, MDH"
+                  />
+                  <Input
+                    label={`HSN Code (${t("common.optional")})`}
+                    value={form.hsn_code}
+                    onChange={(e) => setForm({ ...form, hsn_code: e.target.value })}
+                    placeholder="e.g. 0910, 4820"
+                  />
+                </div>
+
                 {/* Barcode + Scan */}
                 <div className="flex items-end gap-2">
                   <div className="flex-1">
@@ -930,9 +957,9 @@ export function ProductsClient({
                       onChange={(e) => setForm({ ...form, unit: e.target.value as ProductUnit })}
                       className={SELECT_CLS}
                     >
-                      {PRODUCT_UNITS.map((u) => (
+                      {getOrderedUnitsForShop(businessType).map((u) => (
                         <option key={u} value={u}>
-                          {t(`units.${u}`)}
+                          {UNIT_LABELS[u] ?? t(`units.${u}`)}
                         </option>
                       ))}
                     </select>

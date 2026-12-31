@@ -26,6 +26,7 @@ import { AlertsBell } from "@/components/AlertsBell";
 import { createClient } from "@/lib/supabase/client";
 import { cn, isEnvConfigured } from "@/lib/utils";
 import { getShopTheme, getThemeBackgroundStyle } from "@/lib/themes";
+import { getBusinessType } from "@/lib/business-types";
 import { Animated3DBackground } from "@/components/ui/Animated3DBackground";
 import type { ShopRole } from "@/types/database";
 
@@ -41,6 +42,7 @@ interface AppShellProps {
   isPlatformAdmin?: boolean;
   themePreset?: string | null;
   themeBgUrl?: string | null;
+  businessType?: string | null;
   children: React.ReactNode;
 }
 
@@ -75,6 +77,7 @@ export function AppShell({
   subscriptionStatus,
   themePreset,
   themeBgUrl,
+  businessType,
   children,
 }: AppShellProps) {
   const pathname = usePathname();
@@ -83,6 +86,10 @@ export function AppShell({
   const [pendingHref, setPendingHref] = useState<string | null>(null);
   const bgStyle = getThemeBackgroundStyle(themePreset, themeBgUrl);
   const theme = getShopTheme(themePreset);
+  const biz = getBusinessType(businessType);
+  const visibleSidebarItems = SIDEBAR_ITEMS.filter(
+    (item) => item.href !== "/iot" || biz.supportsIotScale
+  );
 
   useEffect(() => {
     setPendingHref(null);
@@ -164,7 +171,7 @@ export function AppShell({
         </div>
 
         <nav className="flex-1 space-y-1 p-3 overflow-y-auto">
-          {SIDEBAR_ITEMS.map((item) => {
+          {visibleSidebarItems.map((item) => {
             const Icon = item.icon;
             const currentPath = pendingHref ?? pathname;
             const active =

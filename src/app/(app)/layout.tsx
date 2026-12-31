@@ -45,6 +45,7 @@ export default async function ProtectedAppLayout({
       isPlatformAdmin={ctx.isPlatformAdmin}
       themePreset={ctx.shop.theme_preset}
       themeBgUrl={ctx.shop.theme_bg_url}
+      businessType={ctx.shop.business_type}
     >
       {children}
     </AppShell>

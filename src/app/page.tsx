@@ -113,7 +113,7 @@ export default async function LandingPage({
                 {t("app.name")}
               </span>
               <span className="block text-[10px] font-semibold text-teal-700 mt-0.5">
-                Digital Kirana OS
+                Retail &amp; Wholesale OS
               </span>
             </div>
           </div>
