@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>KiranaMitra — Bilingual Sales Pamphlet (A4)</title>
+<title>KiranaMitra — Enhanced Bilingual Sales Pamphlet (A4)</title>
 <style>
   @page { size: A4 portrait; margin: 0; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -22,88 +22,96 @@
     height: 1123px;
     display: flex;
     flex-direction: column;
-    background: linear-gradient(180deg, #f0fdfa 0%, #ffffff 34%, #ffffff 100%);
+    background:
+      radial-gradient(circle at 96% 36%, rgba(168, 85, 247, 0.06), transparent 36%),
+      linear-gradient(180deg, #f0fdfa 0%, #ffffff 30%, #ffffff 100%);
     position: relative;
   }
 
   /* HERO HEADER */
   .hero {
     background:
-      radial-gradient(circle at 86% 18%, rgba(251, 191, 36, 0.34), transparent 38%),
-      radial-gradient(circle at 12% 88%, rgba(20, 184, 166, 0.38), transparent 44%),
-      linear-gradient(135deg, #042f2e 0%, #0f766e 56%, #0f172a 100%);
+      radial-gradient(circle at 86% 14%, rgba(251, 191, 36, 0.36), transparent 38%),
+      radial-gradient(circle at 12% 90%, rgba(20, 184, 166, 0.42), transparent 44%),
+      linear-gradient(135deg, #042f2e 0%, #0f766e 52%, #0f172a 100%);
     color: #ffffff;
-    padding: 20px 32px 18px;
+    padding: 18px 30px 16px;
     border-bottom: 5px solid #f59e0b;
+    position: relative;
   }
   .hero-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 10px;
+    margin-bottom: 9px;
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 11px;
   }
   .logo {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    width: 46px;
+    height: 46px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #fde047, #f59e0b);
     color: #042f2e;
-    font-size: 26px;
+    font-size: 25px;
     font-weight: 900;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
   }
-  .brand-title { font-size: 26px; font-weight: 900; letter-spacing: -0.4px; line-height: 1.05; }
-  .brand-kn { font-size: 14px; color: #99f6e4; font-weight: 700; margin-top: 2px; }
+  .brand-title { font-size: 25px; font-weight: 900; letter-spacing: -0.4px; line-height: 1.05; }
+  .brand-kn { font-size: 13px; color: #99f6e4; font-weight: 700; margin-top: 2px; }
   .trial-pill {
-    background: #fef3c7;
+    background: linear-gradient(180deg, #fef9c3, #fde68a);
     color: #78350f;
-    padding: 7px 14px;
+    padding: 6px 14px;
     border-radius: 999px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 900;
-    border: 2px solid #fbbf24;
+    border: 2px solid #f59e0b;
     text-align: center;
     line-height: 1.25;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
   }
   .hero h1 {
-    font-size: 25px;
+    font-size: 23.5px;
     line-height: 1.15;
     font-weight: 900;
-    letter-spacing: -0.3px;
+    letter-spacing: -0.25px;
   }
   .hero .sub-kn {
-    font-size: 15px;
-    line-height: 1.32;
+    font-size: 14px;
+    line-height: 1.3;
     color: #fde68a;
     font-weight: 800;
-    margin-top: 5px;
+    margin-top: 4px;
   }
 
-  /* TEA PRICE BANNER */
-  .price-strip {
-    margin: 12px 32px 0;
-    background: linear-gradient(90deg, #fffbeb 0%, #fef3c7 50%, #fffbeb 100%);
-    border: 2px solid #f59e0b;
-    border-radius: 16px;
-    padding: 10px 16px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    box-shadow: 0 8px 22px -12px rgba(180, 83, 9, 0.45);
+  /* TWO-COLUMN HOOK ROW: PRICE + REFER & EARN */
+  .hook-row {
+    margin: 10px 30px 0;
+    display: grid;
+    grid-template-columns: 0.92fr 1.28fr;
+    gap: 10px;
   }
-  .price-left {
+  .price-card {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+    border: 2px solid #f59e0b;
+    border-radius: 15px;
+    padding: 10px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: 0 8px 18px -12px rgba(180, 83, 9, 0.45);
+  }
+  .price-top {
     display: flex;
     align-items: baseline;
-    gap: 8px;
+    gap: 6px;
   }
   .price-big {
     font-size: 32px;
@@ -112,48 +120,112 @@
     line-height: 1;
   }
   .price-unit {
-    font-size: 13px;
+    font-size: 11px;
     font-weight: 800;
     color: #78350f;
-  }
-  .price-right {
-    text-align: right;
+    line-height: 1.15;
   }
   .tea-line {
-    font-size: 15.5px;
+    font-size: 12px;
     font-weight: 900;
     color: #0f172a;
+    margin-top: 4px;
   }
   .tea-kn {
-    font-size: 12.5px;
+    font-size: 10.5px;
     font-weight: 800;
     color: #0f766e;
-    margin-top: 2px;
+    margin-top: 1px;
   }
+
+  /* HIGH-IMPACT REFER & EARN SPOTLIGHT */
+  .ref-card {
+    background:
+      radial-gradient(circle at 92% 15%, rgba(251, 191, 36, 0.35), transparent 45%),
+      linear-gradient(135deg, #3b0764 0%, #581c87 52%, #1e1b4b 100%);
+    border: 2px solid #c084fc;
+    border-radius: 15px;
+    padding: 9px 12px;
+    color: #ffffff;
+    box-shadow: 0 10px 22px -12px rgba(88, 28, 135, 0.65);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .ref-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .ref-title {
+    font-size: 11.5px;
+    font-weight: 900;
+    color: #fde047;
+    letter-spacing: 0.2px;
+  }
+  .ref-tag {
+    background: #fbbf24;
+    color: #3b0764;
+    font-size: 8.5px;
+    font-weight: 900;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .ref-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .ref-pill {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: 10px;
+    padding: 5px 5px;
+    text-align: center;
+  }
+  .ref-pill.gold {
+    background: rgba(251, 191, 36, 0.24);
+    border-color: #fbbf24;
+  }
+  .ref-big { font-size: 13px; font-weight: 900; color: #ffffff; line-height: 1.1; }
+  .ref-pill.gold .ref-big { color: #fde047; }
+  .ref-small { font-size: 8.5px; font-weight: 700; color: #e9d5ff; margin-top: 2px; line-height: 1.18; }
+  .ref-kn {
+    font-size: 9.5px;
+    color: #f3e8ff;
+    font-weight: 700;
+    text-align: center;
+    line-height: 1.25;
+  }
+  .ref-kn strong { color: #fde047; }
 
   /* SECTION HEADING */
   .sec-head {
-    padding: 12px 32px 6px;
+    padding: 10px 30px 5px;
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
   .sec-title {
-    font-size: 12.5px;
+    font-size: 11.5px;
     font-weight: 900;
     text-transform: uppercase;
     letter-spacing: 0.7px;
     color: #0f766e;
   }
   .sec-kn {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 800;
     color: #475569;
   }
 
   /* FEATURE GRID */
   .features {
-    padding: 0 32px;
+    padding: 0 30px;
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 6.5px;
@@ -168,121 +240,152 @@
     border: 1.5px solid #e2e8f0;
   }
   .ficon {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    background: #ccfbf1;
+    width: 31px;
+    height: 31px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #ccfbf1, #99f6e4);
     color: #0f766e;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 17px;
-    font-weight: 900;
+    font-size: 15px;
     flex-shrink: 0;
   }
-  .ftitle { font-size: 13px; font-weight: 900; color: #0f172a; line-height: 1.25; }
-  .fkn { font-size: 11.5px; font-weight: 700; color: #0f766e; margin-top: 2px; line-height: 1.3; }
-  .fdesc { font-size: 10.5px; color: #475569; margin-top: 2px; line-height: 1.32; }
+  .ftitle { font-size: 12px; font-weight: 900; color: #0f172a; line-height: 1.2; }
+  .fkn { font-size: 10.5px; font-weight: 700; color: #0f766e; margin-top: 1px; line-height: 1.24; }
+  .fdesc { font-size: 9.7px; color: #475569; margin-top: 1.5px; line-height: 1.26; }
 
   /* SHOP TYPES STRIP */
   .types-box {
-    margin: 10px 32px 0;
+    margin: 9px 30px 0;
     background: #f0fdfa;
-    border: 1.5px solid #99f6e4;
-    border-radius: 14px;
-    padding: 9px 13px;
+    border: 1.5px solid #5eead4;
+    border-radius: 13px;
+    padding: 7.5px 12px;
   }
   .types-title {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 900;
     color: #115e59;
-    margin-bottom: 5px;
+    margin-bottom: 4.5px;
+    letter-spacing: 0.2px;
   }
   .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 4.5px;
+    gap: 4px;
   }
   .chip {
-    font-size: 10px;
+    font-size: 9.4px;
     font-weight: 700;
-    padding: 3px 8px;
+    padding: 2.5px 7.5px;
     border-radius: 999px;
     background: #ffffff;
-    border: 1px solid #5eead4;
+    border: 1px solid #2dd4bf;
     color: #0f172a;
   }
 
   /* 3 EASY STEPS */
   .steps-row {
-    margin: 10px 32px 0;
+    margin: 9px 30px 0;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
   }
   .sbox {
-    background: #0f172a;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
     color: #ffffff;
-    border-radius: 12px;
-    padding: 8px 10px;
-    text-align: center;
+    border-radius: 11px;
+    padding: 6.5px 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #334155;
   }
   .snum {
-    display: inline-block;
-    width: 20px;
-    height: 20px;
-    line-height: 20px;
+    width: 22px;
+    height: 22px;
+    line-height: 22px;
     border-radius: 50%;
     background: #fbbf24;
     color: #0f172a;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 900;
-    margin-bottom: 3px;
+    text-align: center;
+    flex-shrink: 0;
   }
-  .stxt { font-size: 11px; font-weight: 800; line-height: 1.22; }
-  .skn { font-size: 10px; color: #99f6e4; font-weight: 700; margin-top: 1px; }
+  .stxt { font-size: 10.5px; font-weight: 800; line-height: 1.18; }
+  .skn { font-size: 9.2px; color: #99f6e4; font-weight: 700; margin-top: 1px; }
 
   /* QR SECTION */
   .qr-section {
-    margin: 9px 32px 0;
+    margin: 9px 30px 0;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: 11px;
   }
   .qcard {
     border: 2px solid #0f766e;
-    border-radius: 16px;
+    border-radius: 15px;
     padding: 8px 11px;
     background: #ffffff;
     display: flex;
     align-items: center;
     gap: 10px;
-    box-shadow: 0 8px 20px -14px rgba(15, 118, 110, 0.5);
+    box-shadow: 0 8px 20px -14px rgba(15, 118, 110, 0.55);
   }
   .qcard.alt {
     border-color: #0f172a;
   }
   .qimg {
-    width: 98px;
-    height: 98px;
+    width: 96px;
+    height: 96px;
     border-radius: 10px;
-    border: 1px solid #cbd5e1;
+    border: 1.5px solid #cbd5e1;
     padding: 2px;
     background: #ffffff;
     flex-shrink: 0;
   }
+  .qbadge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 8.8px;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.35px;
+    background: #ccfbf1;
+    color: #0f766e;
+    margin-bottom: 3px;
+  }
+  .qcard.alt .qbadge {
+    background: #e2e8f0;
+    color: #0f172a;
+  }
+  .qtitle { font-size: 12.2px; font-weight: 900; color: #0f172a; line-height: 1.18; }
+  .qkn { font-size: 10px; font-weight: 800; color: #0f766e; margin-top: 2px; line-height: 1.22; }
+  .qurl {
+    font-size: 8.6px;
+    font-family: Consolas, monospace;
+    color: #334155;
+    margin-top: 4px;
+    font-weight: 700;
+    line-height: 1.28;
+  }
+
+  /* SAFE INSTALL REASSURANCE STRIP */
   .trust-strip {
-    margin: 8px 32px 0;
+    margin: 8px 30px 0;
     background: #ecfdf5;
     border: 1.5px solid #34d399;
-    border-radius: 12px;
-    padding: 6.5px 12px;
+    border-radius: 11px;
+    padding: 6px 11px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    font-size: 9.4px;
-    line-height: 1.32;
+    font-size: 9px;
+    line-height: 1.3;
     color: #064e3b;
     font-weight: 700;
   }
@@ -298,61 +401,34 @@
     text-transform: uppercase;
     letter-spacing: 0.3px;
   }
-  .qbadge {
-    display: inline-block;
-    padding: 2.5px 8px;
-    border-radius: 999px;
-    font-size: 9.5px;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0.4px;
-    background: #ccfbf1;
-    color: #0f766e;
-    margin-bottom: 4px;
-  }
-  .qcard.alt .qbadge {
-    background: #e2e8f0;
-    color: #0f172a;
-  }
-  .qtitle { font-size: 12.8px; font-weight: 900; color: #0f172a; line-height: 1.18; }
-  .qkn { font-size: 11px; font-weight: 800; color: #0f766e; margin-top: 2px; line-height: 1.25; }
-  .qurl {
-    font-size: 8.8px;
-    font-family: Consolas, monospace;
-    color: #334155;
-    margin-top: 5px;
-    word-break: normal;
-    font-weight: 700;
-    line-height: 1.3;
-  }
 
   /* FOOTER CONTACT BAR */
   .footer {
     margin-top: auto;
     background: #0f172a;
     color: #e2e8f0;
-    padding: 13px 32px;
+    padding: 12px 30px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    border-top: 4px solid #14b8a6;
+    border-top: 4px solid #f59e0b;
   }
   .foot-left {
-    font-size: 11.5px;
+    font-size: 11px;
     line-height: 1.45;
   }
   .foot-left strong { color: #fde68a; }
   .foot-right {
     text-align: right;
-    font-size: 11px;
+    font-size: 10.5px;
     color: #99f6e4;
     font-weight: 800;
-    line-height: 1.5;
+    line-height: 1.45;
   }
   .line-blank {
     display: inline-block;
-    min-width: 140px;
+    min-width: 145px;
     border-bottom: 1.5px dashed #94a3b8;
     margin-left: 6px;
   }
@@ -380,15 +456,39 @@
     <div class="sub-kn">ಬಿಲ್ಲಿಂಗ್, ಸ್ಟಾಕ್, ಉಧಾರ್, QR ಆರ್ಡರ್ &amp; ಖಾಸಗಿ ಲಾಭದ ಬಿಲ್ — ಎಲ್ಲಾ ಒಂದೇ ಆಪ್‌ನಲ್ಲಿ!</div>
   </header>
 
-  <!-- PRICE STRIP -->
-  <section class="price-strip">
-    <div class="price-left">
-      <span class="price-big">₹199</span>
-      <span class="price-unit">/ month per shop<br />ತಿಂಗಳಿಗೆ ಮಾತ್ರ</span>
+  <!-- HOOK ROW: PRICE + REFER & EARN -->
+  <section class="hook-row">
+    <div class="price-card">
+      <div class="price-top">
+        <span class="price-big">₹199</span>
+        <span class="price-unit">/ month<br />ತಿಂಗಳಿಗೆ</span>
+      </div>
+      <div class="tea-line">Only ₹6/day — less than tea!</div>
+      <div class="tea-kn">ದಿನಕ್ಕೆ ಕೇವಲ ₹6 — ಚಹಾಗಿಂತ ಕಡಿಮೆ!</div>
     </div>
-    <div class="price-right">
-      <div class="tea-line">Only ₹6/day — less than a cup of tea!</div>
-      <div class="tea-kn">ದಿನಕ್ಕೆ ಕೇವಲ ₹6 — ಒಂದು ಚಹಾ ಬೆಲೆಗಿಂತಲೂ ಕಡಿಮೆ!</div>
+
+    <div class="ref-card">
+      <div class="ref-head">
+        <span class="ref-title">🎁 REFER &amp; USE FOR FREE!</span>
+        <span class="ref-tag">Best Offer</span>
+      </div>
+      <div class="ref-grid">
+        <div class="ref-pill">
+          <div class="ref-big">₹50 OFF</div>
+          <div class="ref-small">1 Paid Friend<br />(Pay only ₹149)</div>
+        </div>
+        <div class="ref-pill gold">
+          <div class="ref-big">1 MO FREE</div>
+          <div class="ref-small">4 Paid Friends<br />(Pay ₹0!)</div>
+        </div>
+        <div class="ref-pill">
+          <div class="ref-big">5 DAYS</div>
+          <div class="ref-small">Friend's Trial<br />(+2 Extra Days)</div>
+        </div>
+      </div>
+      <div class="ref-kn">
+        1 ಸ್ನೇಹಿತ ₹199 ಪಾವತಿಸಿದರೆ <strong>₹50 ರಿಯಾಯಿತಿ</strong> · <strong>4 ಸ್ನೇಹಿತರು = 1 ತಿಂಗಳು ಉಚಿತ!</strong>
+      </div>
     </div>
   </section>
 
@@ -403,7 +503,7 @@
       <div>
         <div class="ftitle">Fast Offline Billing &amp; Loose Weight</div>
         <div class="fkn">ವೇಗದ ಆಫ್‌ಲೈನ್ ಬಿಲ್ಲಿಂಗ್ &amp; ಲೂಸ್ ತೂಕ</div>
-        <div class="fdesc">Barcode scan, sell by ₹50/grams, GST &amp; thermal print. Works even without internet!</div>
+        <div class="fdesc">Barcode scan, sell by ₹50/grams, GST &amp; print. Works even without internet!</div>
       </div>
     </div>
     <div class="fcard">
@@ -411,7 +511,7 @@
       <div>
         <div class="ftitle">Batch Stock-In &amp; 2 Buying Prices</div>
         <div class="fkn">ಬೇರೆ ಬೇರೆ ಬೆಲೆಯ ಸ್ಟಾಕ್ ಲೆಕ್ಕ (FIFO)</div>
-        <div class="fdesc">Track old vs new cost prices, expiry alerts, outgoing stock &amp; 21 units (Kg, Box, Sack, Ream...).</div>
+        <div class="fdesc">Old vs new cost prices, expiry alerts, outgoing stock &amp; 21 units (Kg, Box, Sack...).</div>
       </div>
     </div>
     <div class="fcard">
@@ -419,7 +519,7 @@
       <div>
         <div class="ftitle">Customer QR Orders + Phone Orders</div>
         <div class="fkn">QR ಆರ್ಡರ್ &amp; ಫೋನ್/ವಾಕ್-ಇನ್ ಆರ್ಡರ್</div>
-        <div class="fdesc">Customers order without any app! Take offline phone/walk-in orders for non-smartphone buyers.</div>
+        <div class="fdesc">Customers order with zero app! Log phone/walk-in orders for non-smartphone buyers.</div>
       </div>
     </div>
     <div class="fcard">
@@ -427,7 +527,7 @@
       <div>
         <div class="ftitle">Dual Bills &amp; Private Profit Report</div>
         <div class="fkn">2 ಬಿಲ್‌ಗಳು &amp; ಖಾಸಗಿ ಲಾಭದ ವರದಿ</div>
-        <div class="fdesc">Share clean Customer Bill on WhatsApp. Buy price &amp; exact profit stay 100% private to you!</div>
+        <div class="fdesc">Share clean Customer Bill on WhatsApp. Buy price &amp; profit stay 100% private!</div>
       </div>
     </div>
     <div class="fcard">
@@ -435,7 +535,7 @@
       <div>
         <div class="ftitle">Udhaar 360° &amp; WhatsApp Reminders</div>
         <div class="fkn">ಉಧಾರ್ 360° &amp; WhatsApp ರಿಮೈಂಡರ್</div>
-        <div class="fdesc">Live total balance from all customers, full payment history &amp; auto customer portal (@username).</div>
+        <div class="fdesc">Live total balance, full payment history &amp; auto customer portal (@username).</div>
       </div>
     </div>
     <div class="fcard">
@@ -443,7 +543,7 @@
       <div>
         <div class="ftitle">Closed-App Order Ring &amp; Alerts</div>
         <div class="fkn">ಆಪ್ ಮುಚ್ಚಿದ್ದರೂ ಫೋನ್ ರಿಂಗ್ ಅಲರ್ಟ್!</div>
-        <div class="fdesc">Your phone rings &amp; wakes up on new orders and UPI payment screenshots — even with screen off!</div>
+        <div class="fdesc">Phone rings &amp; wakes on new orders and UPI screenshots — even with screen off!</div>
       </div>
     </div>
     <div class="fcard">
@@ -451,7 +551,7 @@
       <div>
         <div class="ftitle">Loss Alert, Staff Logins &amp; CSV Export</div>
         <div class="fkn">ನಷ್ಟದ ಎಚ್ಚರಿಕೆ, ಸಿಬ್ಬಂದಿ &amp; ಎಕ್ಸೆಲ್ ರಿಪೋರ್ಟ್</div>
-        <div class="fdesc">Instant red Loss Alert, per-customer profit, timestamped stock log &amp; multi-staff access.</div>
+        <div class="fdesc">Red Loss Alert, per-customer profit, timestamped stock log &amp; multi-staff access.</div>
       </div>
     </div>
     <div class="fcard">
@@ -459,7 +559,7 @@
       <div>
         <div class="ftitle">10 Live 3D Themes + Branded QR</div>
         <div class="fkn">10 ಲೈವ್ 3D ಥೀಮ್ &amp; ಪ್ರಿಂಟೇಬಲ್ QR</div>
-        <div class="fdesc">Switch English / ಕನ್ನಡ in 1 tap. Private UPI screenshot verification &amp; easy password reset.</div>
+        <div class="fdesc">1-tap English / ಕನ್ನಡ switch, easy password reset &amp; private payment verification.</div>
       </div>
     </div>
   </section>
@@ -480,7 +580,7 @@
       <span class="chip">Mobile &amp; Accessories</span>
       <span class="chip">Cosmetics / General</span>
       <span class="chip">Furniture &amp; Gifts</span>
-      <span class="chip">+ Custom Shop Type</span>
+      <span class="chip">+ Custom Shop</span>
     </div>
   </section>
 
@@ -488,18 +588,24 @@
   <section class="steps-row">
     <div class="sbox">
       <div class="snum">1</div>
-      <div class="stxt">Scan QR &amp; Install APK</div>
-      <div class="skn">APK ಡೌನ್‌ಲೋಡ್ &amp; 3 ದಿನ ಉಚಿತ</div>
+      <div>
+        <div class="stxt">Scan QR &amp; Install App</div>
+        <div class="skn">APK ಅಥವಾ ವೆಬ್ ಆಪ್</div>
+      </div>
     </div>
     <div class="sbox">
       <div class="snum">2</div>
-      <div class="stxt">Add 5 Items &amp; Print QR</div>
-      <div class="skn">ಸಾಮಾನು ಸೇರಿಸಿ QR ಅಂಟಿಸಿ</div>
+      <div>
+        <div class="stxt">Add 5 Items &amp; Print QR</div>
+        <div class="skn">ಸಾಮಾನು ಸೇರಿಸಿ QR ಅಂಟಿಸಿ</div>
+      </div>
     </div>
     <div class="sbox">
       <div class="snum">3</div>
-      <div class="stxt">Bill, Track Profit &amp; Grow</div>
-      <div class="skn">ಬಿಲ್, ಲಾಭ &amp; ಉಧಾರ್ ನೋಡಿ</div>
+      <div>
+        <div class="stxt">Refer 4 &amp; Use FREE!</div>
+        <div class="skn">4 ಸ್ನೇಹಿತರು = ₹0!</div>
+      </div>
     </div>
   </section>
 
@@ -510,7 +616,7 @@
       <div>
         <span class="qbadge">APK + No-Warning Web App</span>
         <div class="qtitle">Scan to Install KiranaMitra</div>
-        <div class="qkn">ಆಪ್ ಡೌನ್‌ಲೋಡ್ / ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಲು ಸ್ಕ್ಯಾನ್ ಮಾಡಿ</div>
+        <div class="qkn">ಆಪ್ ಡೌನ್‌ಲೋಡ್ / ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿ</div>
         <div class="qurl">kiranamitra-omega.vercel.app<br />/download</div>
       </div>
     </div>
@@ -518,8 +624,8 @@
       <img class="qimg" src="data:image/png;base64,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" alt="Scan to Watch Kannada Demo Video" />
       <div>
         <span class="qbadge">Video Guide · ಕನ್ನಡ</span>
-        <div class="qtitle">Watch Full Kannada Training Video</div>
-        <div class="qkn">ಪೂರ್ಣ ಕನ್ನಡ ತರಬೇತಿ ವೀಡಿಯೋ ನೋಡಿ</div>
+        <div class="qtitle">Full Kannada Training Video</div>
+        <div class="qkn">ಪೂರ್ಣ ಕನ್ನಡ ತರಬೇತಿ ವೀಡಿಯೋ</div>
         <div class="qurl">kiranamitra-omega.vercel.app<br />/demo</div>
       </div>
     </div>
@@ -537,8 +643,8 @@
   <!-- FOOTER -->
   <footer class="footer">
     <div class="foot-left">
-      <strong>KiranaMitra · No credit card · No data loss · Cancel anytime</strong><br />
-      Call / WhatsApp for APK &amp; free setup help:<span class="line-blank"></span>
+      <strong>KiranaMitra · No credit card · Zero data loss · Cancel anytime</strong><br />
+      Call / WhatsApp for APK, setup &amp; referral credit:<span class="line-blank"></span>
     </div>
     <div class="foot-right">
       kiranamitra-omega.vercel.app<br />
