@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -10,6 +10,7 @@ import {
   Clock,
   Eye,
   IndianRupee,
+  LogOut,
   PauseCircle,
   PlayCircle,
   Search,
@@ -19,9 +20,11 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 import { formatINR } from "@/lib/money";
 import { PlatformPaymentPanel } from "@/components/admin/PlatformPaymentPanel";
 import { RenewalsPanel } from "@/components/admin/RenewalsPanel";
+import { AdminSecurityPanel } from "@/components/admin/AdminSecurityPanel";
 import type { PlatformPaymentSettings } from "@/lib/platform-settings";
 import type { Shop } from "@/types/database";
 
@@ -85,16 +88,67 @@ export function AdminClient({
   auditLogs,
   initialPaymentSettings,
   initialPendingRenewals = 0,
+  initialPendingApprovals = 0,
 }: {
   initialShops: AdminShopDetail[];
   allUsers: AdminUserRow[];
   auditLogs: AdminAuditRow[];
   initialPaymentSettings: PlatformPaymentSettings;
   initialPendingRenewals?: number;
+  initialPendingApprovals?: number;
 }) {
   const [shops, setShops] = useState<AdminShopDetail[]>(initialShops);
-  const [tab, setTab] = useState<"shops" | "renewals" | "users" | "payments" | "audit">("shops");
+  const [tab, setTab] = useState<"shops" | "renewals" | "security" | "users" | "payments" | "audit">("shops");
   const [pendingRenewals, setPendingRenewals] = useState(initialPendingRenewals);
+  const [pendingApprovals, setPendingApprovals] = useState(initialPendingApprovals);
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const handleAdminSignOut = useCallback(async (reason?: string) => {
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut({ scope: "global" });
+    } catch {
+      // Force redirect even if network fails
+    }
+    const qs = reason ? `?reason=${encodeURIComponent(reason)}` : "";
+    window.location.replace(`/admin/login${qs}`);
+  }, []);
+
+  // Auto-lock Admin Portal after 30 minutes of inactivity (protects unattended phone/laptop)
+  useEffect(() => {
+    const IDLE_MS = 30 * 60 * 1000;
+    const reset = () => {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = setTimeout(() => {
+        handleAdminSignOut("idle");
+      }, IDLE_MS);
+    };
+    const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+    events.forEach((ev) => window.addEventListener(ev, reset, { passive: true }));
+    reset();
+    return () => {
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+      events.forEach((ev) => window.removeEventListener(ev, reset));
+    };
+  }, [handleAdminSignOut]);
+
+  // Poll every 8s for pending unknown-device admin login attempts across ALL tabs
+  useEffect(() => {
+    const check = () => {
+      fetch("/api/admin/login-requests", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.ok && Array.isArray(d.requests)) {
+            setPendingApprovals(
+              d.requests.filter((x: { status?: string }) => x.status === "pending").length
+            );
+          }
+        })
+        .catch(() => {});
+    };
+    const t = setInterval(check, 8000);
+    return () => clearInterval(t);
+  }, []);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "trialing" | "unpaid">("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -206,13 +260,38 @@ export function AdminClient({
             </div>
           </div>
 
-          <Link
-            href="/dashboard"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700 w-fit"
-          >
-            <ArrowLeft className="h-4 w-4" /> Shop App
-          </Link>
+          <div className="flex items-center gap-2 w-fit">
+            <Link
+              href="/dashboard"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+            >
+              <ArrowLeft className="h-4 w-4" /> Shop App
+            </Link>
+            <button
+              type="button"
+              onClick={() => handleAdminSignOut()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/25 cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" /> Sign Out
+            </button>
+          </div>
         </header>
+
+        {/* Global Security Alert Banner (shows on every tab when someone requests login) */}
+        {pendingApprovals > 0 && tab !== "security" && (
+          <div className="rounded-2xl border-2 border-rose-400 bg-rose-950/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3 animate-pulse">
+            <p className="text-xs sm:text-sm font-extrabold text-rose-100">
+              {pendingApprovals} unknown device(s) waiting for your permission to enter /admin!
+            </p>
+            <button
+              type="button"
+              onClick={() => setTab("security")}
+              className="rounded-xl bg-rose-500 px-3.5 py-1.5 text-xs font-black text-white hover:bg-rose-400 cursor-pointer"
+            >
+              Review &amp; Approve / Deny →
+            </button>
+          </div>
+        )}
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
@@ -259,6 +338,7 @@ export function AdminClient({
               [
                 ["shops", `Shops (${shops.length})`],
                 ["renewals", pendingRenewals > 0 ? `Renewals (${pendingRenewals} new)` : "Renewals"],
+                ["security", pendingApprovals > 0 ? `Security (${pendingApprovals} ALERT)` : "Security"],
                 ["users", `All Logins (${allUsers.length})`],
                 ["payments", "Payment QR"],
                 ["audit", `Audit Logs (${auditLogs.length})`],
@@ -271,6 +351,8 @@ export function AdminClient({
                 className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                   tab === k
                     ? "bg-teal-500 text-slate-950"
+                    : k === "security" && pendingApprovals > 0
+                    ? "bg-rose-600 text-white animate-pulse"
                     : k === "renewals" && pendingRenewals > 0
                     ? "bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:bg-amber-500/30"
                     : "bg-slate-800/70 text-slate-300 hover:bg-slate-700/70"
@@ -442,6 +524,11 @@ export function AdminClient({
               );
             }}
           />
+        )}
+
+        {/* TAB: SECURITY & LOGIN APPROVALS */}
+        {tab === "security" && (
+          <AdminSecurityPanel onPendingCountChange={setPendingApprovals} />
         )}
 
         {/* TAB 2: ALL LOGINS / USERS */}
@@ -643,13 +730,14 @@ export function AdminClient({
                 <button
                   type="button"
                   disabled={busy === selected.shop.id}
-                  onClick={() =>
+                  onClick={() => {
+                    if (!window.confirm(`Mark "${selected.shop.name}" as Read-Only?`)) return;
                     updateShop(
                       selected.shop.id,
                       { subscription_status: "past_due" },
                       "Marked past due (read-only)."
-                    )
-                  }
+                    );
+                  }}
                   className="rounded-xl bg-amber-500/20 border border-amber-400/40 px-3 py-2 text-xs font-bold text-amber-200"
                 >
                   Mark Read-Only
@@ -675,13 +763,19 @@ export function AdminClient({
                 <button
                   type="button"
                   disabled={busy === selected.shop.id}
-                  onClick={() =>
+                  onClick={() => {
+                    if (
+                      selected.shop.is_active &&
+                      !window.confirm(`Deactivate "${selected.shop.name}"? Their data stays safe.`)
+                    ) {
+                      return;
+                    }
                     updateShop(
                       selected.shop.id,
                       { is_active: !selected.shop.is_active },
                       selected.shop.is_active ? "Shop suspended." : "Shop reactivated."
-                    )
-                  }
+                    );
+                  }}
                   className="inline-flex items-center gap-1 rounded-xl bg-rose-500/20 border border-rose-400/40 px-3 py-2 text-xs font-bold text-rose-200"
                 >
                   <Ban className="h-3.5 w-3.5" />

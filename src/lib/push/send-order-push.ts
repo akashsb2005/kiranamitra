@@ -315,3 +315,108 @@ export async function sendOrderPushToShop(params: {
   await Promise.allSettled([nativeTask, webTask]);
   return report;
 }
+
+/**
+ * Sends high-priority security alert push notifications (both FCM Android APK
+ * & Web Push VAPID) to all Platform Admin accounts whenever someone attempts
+ * to sign in to /admin. Never throws — logs best-effort.
+ */
+export async function sendAdminSecurityPush(params: {
+  title: string;
+  body: string;
+  targetUserId?: string;
+}): Promise<void> {
+  try {
+    const admin = createAdminSupabaseClient();
+    let adminIds: string[] = [];
+
+    if (params.targetUserId) {
+      adminIds = [params.targetUserId];
+    } else {
+      const { data: admins } = await admin
+        .from("profiles")
+        .select("id")
+        .eq("is_platform_admin", true);
+      adminIds = (admins ?? []).map((a) => a.id as string);
+    }
+    if (adminIds.length === 0) return;
+
+    const fcmCfg = parseFirebaseAccount();
+    const nativeTask = (async () => {
+      const acct = fcmCfg.account;
+      if (!acct) return;
+      const { data: tokens } = await admin
+        .from("native_push_tokens")
+        .select("id, token")
+        .in("user_id", adminIds)
+        .eq("is_active", true);
+      if (!tokens || tokens.length === 0) return;
+
+      const auth = await getFcmAccessToken(acct);
+      if (!auth) return;
+
+      await Promise.allSettled(
+        tokens.map((row) =>
+          fetch(`https://fcm.googleapis.com/v1/projects/${auth.projectId}/messages:send`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${auth.accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              message: {
+                token: row.token,
+                notification: { title: params.title, body: params.body },
+                data: { url: "/admin", reason: "admin_security" },
+                android: {
+                  priority: "HIGH",
+                  ttl: "300s",
+                  direct_boot_ok: true,
+                  notification: {
+                    channel_id: "kirana_orders",
+                    sound: "default",
+                    default_sound: true,
+                    default_vibrate_timings: true,
+                    notification_priority: "PRIORITY_MAX",
+                    visibility: "PUBLIC",
+                  },
+                },
+              },
+            }),
+          })
+        )
+      );
+    })();
+
+    const webTask = (async () => {
+      if (!ensureVapidConfigured()) return;
+      const { data: subs } = await admin
+        .from("push_subscriptions")
+        .select("id, endpoint, p256dh, auth")
+        .in("user_id", adminIds)
+        .eq("is_active", true);
+      if (!subs || subs.length === 0) return;
+
+      const payload = JSON.stringify({
+        title: params.title,
+        body: params.body,
+        url: "/admin",
+        tag: `admin-security-${Date.now()}`,
+      });
+
+      await Promise.allSettled(
+        subs.map((sub) =>
+          webpush.sendNotification(
+            { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+            payload,
+            { TTL: 300, urgency: "high" }
+          )
+        )
+      );
+    })();
+
+    await Promise.allSettled([nativeTask, webTask]);
+  } catch {
+    // Best-effort security push
+  }
+}

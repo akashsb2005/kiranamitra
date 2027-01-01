@@ -2,18 +2,25 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowLeft, ShieldCheck } from "lucide-react";
+import { AlertCircle, ArrowLeft, Clock, ShieldAlert, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { isEnvConfigured } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 
+interface PendingApproval {
+  requestId: string;
+  requestToken: string;
+  deviceLabel: string;
+  expiresAtMs: number;
+}
+
 export default function AdminLoginPage() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<PendingApproval | null>(null);
+  const [secsLeft, setSecsLeft] = useState(0);
 
   useEffect(() => {
     if (!isEnvConfigured()) return;
@@ -43,6 +50,75 @@ export default function AdminLoginPage() {
     };
   }, []);
 
+  // Poll approval status while waiting for Primary Admin permission
+  useEffect(() => {
+    if (!pending) return;
+    let active = true;
+
+    const updateCountdown = () => {
+      const left = Math.max(0, Math.floor((pending.expiresAtMs - Date.now()) / 1000));
+      setSecsLeft(left);
+    };
+    updateCountdown();
+    const tick = setInterval(updateCountdown, 1000);
+
+    const poll = setInterval(async () => {
+      try {
+        const res = await fetch("/api/admin/login/status", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            request_id: pending.requestId,
+            request_token: pending.requestToken,
+          }),
+        });
+        const data = (await res.json().catch(() => ({}))) as { status?: string };
+        if (!active) return;
+
+        if (data.status === "approved") {
+          clearInterval(poll);
+          const completeRes = await fetch("/api/admin/login", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: email.trim(),
+              password,
+              request_id: pending.requestId,
+              request_token: pending.requestToken,
+            }),
+          });
+          const completeData = (await completeRes.json().catch(() => ({}))) as {
+            error?: string;
+          };
+          if (!active) return;
+          if (!completeRes.ok) {
+            setPending(null);
+            setError(completeData.error || "Could not complete approved login.");
+            return;
+          }
+          window.location.assign("/admin");
+        } else if (data.status === "denied") {
+          clearInterval(poll);
+          setPending(null);
+          setPassword("");
+          setError("Login denied by Primary Admin.");
+        } else if (data.status === "expired" || data.status === "invalid") {
+          clearInterval(poll);
+          setPending(null);
+          setError("Approval request expired. Please try again.");
+        }
+      } catch {
+        // Retry silently on transient network blip
+      }
+    }, 3000);
+
+    return () => {
+      active = false;
+      clearInterval(tick);
+      clearInterval(poll);
+    };
+  }, [email, password, pending]);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -53,24 +129,36 @@ export default function AdminLoginPage() {
 
     setLoading(true);
     try {
-      const supabase = createClient();
-      const { data, error: signInErr } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
+      const res = await fetch("/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          password,
+        }),
       });
-      if (signInErr) throw signInErr;
-      if (!data.user) throw new Error("Sign in failed");
+      const data = (await res.json().catch(() => ({}))) as {
+        ok?: boolean;
+        status?: string;
+        request_id?: string;
+        request_token?: string;
+        device_label?: string;
+        expires_at?: string;
+        error?: string;
+      };
 
-      // Verify platform admin role before letting user into /admin
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("is_platform_admin")
-        .eq("id", data.user.id)
-        .maybeSingle();
+      if (res.status === 202 && data.status === "approval_required" && data.request_id && data.request_token) {
+        setPending({
+          requestId: data.request_id,
+          requestToken: data.request_token,
+          deviceLabel: data.device_label || "New Device",
+          expiresAtMs: data.expires_at ? new Date(data.expires_at).getTime() : Date.now() + 5 * 60_000,
+        });
+        return;
+      }
 
-      if (!profile?.is_platform_admin) {
-        await supabase.auth.signOut({ scope: "local" });
-        throw new Error("Access denied. Invalid admin credentials.");
+      if (!res.ok) {
+        throw new Error(data.error || "Invalid admin credentials.");
       }
 
       window.location.assign("/admin");
@@ -108,56 +196,78 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-300">
-              Admin Email
-            </label>
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@yourdomain.com"
-              className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-teal-400 min-h-[44px]"
-            />
+        {pending ? (
+          <div className="rounded-2xl border border-amber-400/40 bg-amber-500/10 p-5 text-center space-y-3">
+            <ShieldAlert className="h-9 w-9 text-amber-300 mx-auto animate-pulse" />
+            <h2 className="text-sm font-extrabold text-white">
+              Admin Approval Required
+            </h2>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              This is a new device (<strong className="text-amber-200">{pending.deviceLabel}</strong>).
+              A security alert has been sent to the Primary Admin. Waiting for permission…
+            </p>
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-slate-900/90 border border-slate-700 px-3 py-1 text-xs font-mono font-bold text-amber-300">
+              <Clock className="h-3.5 w-3.5" />
+              {Math.floor(secsLeft / 60)}:{String(secsLeft % 60).padStart(2, "0")}
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setPending(null);
+                setPassword("");
+              }}
+              className="block w-full rounded-xl border border-slate-700 bg-slate-900/80 py-2 text-xs font-bold text-slate-300 hover:bg-slate-800 cursor-pointer"
+            >
+              Cancel Request
+            </button>
           </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-300">
+                Admin Email
+              </label>
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@yourdomain.com"
+                className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-teal-400 min-h-[44px]"
+              />
+            </div>
 
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-300">
-              Password
-            </label>
-            <input
-              type="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••"
-              className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-teal-400 min-h-[44px]"
-            />
-          </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-300">
+                Password
+              </label>
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••"
+                className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-teal-400 min-h-[44px]"
+              />
+            </div>
 
-          <Button
-            type="submit"
-            size="lg"
-            className="w-full bg-gradient-to-r from-teal-500 to-indigo-500 hover:from-teal-400 hover:to-indigo-400 text-slate-950 font-extrabold"
-            disabled={loading}
-          >
-            {loading ? "Signing in..." : "Enter Admin Command Center"}
-          </Button>
-        </form>
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full bg-gradient-to-r from-teal-500 to-indigo-500 hover:from-teal-400 hover:to-indigo-400 text-slate-950 font-extrabold"
+              disabled={loading}
+            >
+              {loading ? "Verifying..." : "Enter Admin Command Center"}
+            </Button>
+          </form>
+        )}
 
-        <div className="border-t border-slate-800 pt-3 flex items-center justify-between text-xs">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1 text-slate-400 hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Home
-          </Link>
-          <Link href="/login" className="text-teal-300 hover:underline">
-            Shop Owner Login →
+        <div className="border-t border-slate-800 pt-3 flex items-center justify-between text-[11px] text-slate-500">
+          <span>Approval-gated &amp; audit-logged</span>
+          <Link href="/" className="inline-flex items-center gap-1 hover:text-slate-300">
+            <ArrowLeft className="h-3 w-3" /> Back
           </Link>
         </div>
       </div>

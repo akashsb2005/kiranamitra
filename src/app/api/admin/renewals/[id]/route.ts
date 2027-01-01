@@ -1,7 +1,5 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { adminJson, requirePlatformAdmin } from "@/lib/auth/admin-guard";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -15,39 +13,26 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
+  const auth = await requirePlatformAdmin(request);
+  if ("error" in auth) return auth.error;
+
   const { id } = await context.params;
   if (!UUID_RE.test(id)) {
-    return NextResponse.json({ error: "Invalid renewal proof ID" }, { status: 400 });
-  }
-
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("is_platform_admin")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (!profile?.is_platform_admin) {
-    return NextResponse.json({ error: "Platform admin only" }, { status: 403 });
+    return adminJson({ error: "Invalid renewal proof ID" }, 400);
   }
 
   const body = await request.json().catch(() => ({}));
   const parsed = reviewSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
+    return adminJson(
       { error: parsed.error.issues[0]?.message || "Invalid action" },
-      { status: 400 }
+      400
     );
   }
 
-  const admin = createAdminSupabaseClient();
+  const admin = auth.admin;
+  const user = auth.user;
+
   const { data: proof } = await admin
     .from("subscription_payment_proofs")
     .select("*")
@@ -55,7 +40,7 @@ export async function PATCH(
     .maybeSingle();
 
   if (!proof) {
-    return NextResponse.json({ error: "Renewal screenshot not found" }, { status: 404 });
+    return adminJson({ error: "Renewal screenshot not found" }, 404);
   }
 
   const reviewedAt = new Date().toISOString();
@@ -72,7 +57,7 @@ export async function PATCH(
     .eq("id", id);
 
   if (updProofErr) {
-    return NextResponse.json({ error: updProofErr.message }, { status: 400 });
+    return adminJson({ error: updProofErr.message }, 400);
   }
 
   let updatedShop = null;
@@ -102,7 +87,7 @@ export async function PATCH(
       .single();
 
     if (shopErr) {
-      return NextResponse.json({ error: shopErr.message }, { status: 400 });
+      return adminJson({ error: shopErr.message }, 400);
     }
     updatedShop = sh;
   }
@@ -120,10 +105,11 @@ export async function PATCH(
       amount_inr: proof.amount_inr,
       activate_days: parsed.data.action === "approve" ? parsed.data.activate_days : null,
       admin_note: parsed.data.admin_note || null,
+      ip: auth.ip,
     },
   });
 
-  return NextResponse.json({
+  return adminJson({
     ok: true,
     status: newStatus,
     reviewed_at: reviewedAt,

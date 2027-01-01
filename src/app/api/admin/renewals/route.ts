@@ -1,30 +1,13 @@
-import { NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { adminJson, requirePlatformAdmin } from "@/lib/auth/admin-guard";
 
 const BUCKET = "renewal-proofs";
 const SIGNED_URL_TTL = 300; // 5 minutes
 
-export async function GET() {
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export async function GET(request: Request) {
+  const auth = await requirePlatformAdmin(request);
+  if ("error" in auth) return auth.error;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("is_platform_admin")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (!profile?.is_platform_admin) {
-    return NextResponse.json({ error: "Platform admin only" }, { status: 403 });
-  }
-
-  const admin = createAdminSupabaseClient();
+  const admin = auth.admin;
   const { data: rows, error } = await admin
     .from("subscription_payment_proofs")
     .select("id, shop_id, amount_inr, utr_ref, proof_path, status, admin_note, reviewed_at, created_at")
@@ -32,7 +15,7 @@ export async function GET() {
     .limit(100);
 
   if (error) {
-    return NextResponse.json({
+    return adminJson({
       ok: true,
       proofs: [],
       tableReady: false,
@@ -76,8 +59,5 @@ export async function GET() {
     };
   });
 
-  return NextResponse.json(
-    { ok: true, proofs, tableReady: true },
-    { headers: { "Cache-Control": "no-store" } }
-  );
+  return adminJson({ ok: true, proofs, tableReady: true });
 }

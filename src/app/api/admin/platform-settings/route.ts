@@ -1,8 +1,6 @@
-import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { getPlatformPaymentSettings } from "@/lib/platform-settings";
+import { adminJson, requirePlatformAdmin } from "@/lib/auth/admin-guard";
 
 const PLATFORM_BUCKET = "platform-assets";
 const MAX_QR_BYTES = 1024 * 1024; // 1 MB
@@ -27,30 +25,6 @@ const updateSchema = z.object({
   remove_qr: z.boolean().optional(),
 });
 
-async function requirePlatformAdmin() {
-  const supabase = await createServerSupabaseClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) {
-    return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("is_platform_admin")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (!profile?.is_platform_admin) {
-    return {
-      error: NextResponse.json({ error: "Platform admin only" }, { status: 403 }),
-    };
-  }
-
-  return { user };
-}
-
 function extractBucketObjectPath(publicUrl: string | null | undefined): string | null {
   if (!publicUrl) return null;
   const marker = `/storage/v1/object/public/${PLATFORM_BUCKET}/`;
@@ -59,29 +33,29 @@ function extractBucketObjectPath(publicUrl: string | null | undefined): string |
   return decodeURIComponent(publicUrl.slice(idx + marker.length).split("?")[0]);
 }
 
-export async function GET() {
-  const auth = await requirePlatformAdmin();
+export async function GET(request: Request) {
+  const auth = await requirePlatformAdmin(request);
   if ("error" in auth) return auth.error;
 
   const settings = await getPlatformPaymentSettings();
-  return NextResponse.json({ ok: true, settings });
+  return adminJson({ ok: true, settings });
 }
 
 export async function PATCH(request: Request) {
-  const auth = await requirePlatformAdmin();
+  const auth = await requirePlatformAdmin(request);
   if ("error" in auth) return auth.error;
 
   try {
     const body = await request.json();
     const parsed = updateSchema.safeParse(body);
     if (!parsed.success) {
-      return NextResponse.json(
+      return adminJson(
         { error: parsed.error.issues[0]?.message || "Invalid payment settings" },
-        { status: 400 }
+        400
       );
     }
 
-    const admin = createAdminSupabaseClient();
+    const admin = auth.admin;
     const { data: existing } = await admin
       .from("platform_settings")
       .select("qr_image_url")
@@ -113,13 +87,13 @@ export async function PATCH(request: Request) {
       .single();
 
     if (error) {
-      return NextResponse.json(
+      return adminJson(
         {
           error: error.message.includes("platform_settings")
             ? "Run migration 0012_platform_settings.sql in Supabase SQL Editor first."
             : error.message,
         },
-        { status: 400 }
+        400
       );
     }
 
@@ -134,10 +108,11 @@ export async function PATCH(request: Request) {
         upi_payee_name: data.upi_payee_name,
         price_inr: data.price_inr,
         removed_qr: Boolean(parsed.data.remove_qr),
+        ip: auth.ip,
       },
     });
 
-    return NextResponse.json({
+    return adminJson({
       ok: true,
       settings: {
         upi_id: data.upi_id ?? "",
@@ -149,42 +124,38 @@ export async function PATCH(request: Request) {
       },
     });
   } catch (err) {
-    return NextResponse.json(
+    return adminJson(
       { error: err instanceof Error ? err.message : "Failed to save payment settings" },
-      { status: 500 }
+      500
     );
   }
 }
 
 export async function POST(request: Request) {
-  const auth = await requirePlatformAdmin();
+  const auth = await requirePlatformAdmin(request);
   if ("error" in auth) return auth.error;
 
   try {
     const formData = await request.formData();
     const file = formData.get("file");
     if (!(file instanceof File)) {
-      return NextResponse.json({ error: "Select a QR image file first." }, { status: 400 });
+      return adminJson({ error: "Select a QR image file first." }, 400);
     }
 
     const ext = ALLOWED_TYPES[file.type];
     if (!ext) {
-      return NextResponse.json(
+      return adminJson(
         { error: "Upload a PNG, JPG, or WebP image of your official UPI QR." },
-        { status: 400 }
+        400
       );
     }
 
     if (file.size > MAX_QR_BYTES) {
-      return NextResponse.json(
-        { error: "QR image must be under 1 MB." },
-        { status: 400 }
-      );
+      return adminJson({ error: "QR image must be under 1 MB." }, 400);
     }
 
-    const admin = createAdminSupabaseClient();
+    const admin = auth.admin;
 
-    // Ensure bucket exists even if migration SQL bucket insert wasn't run yet
     await admin.storage.createBucket(PLATFORM_BUCKET, {
       public: true,
       fileSizeLimit: MAX_QR_BYTES,
@@ -208,7 +179,7 @@ export async function POST(request: Request) {
       });
 
     if (uploadError) {
-      return NextResponse.json({ error: uploadError.message }, { status: 400 });
+      return adminJson({ error: uploadError.message }, 400);
     }
 
     const {
@@ -235,17 +206,16 @@ export async function POST(request: Request) {
 
     if (saveError) {
       await admin.storage.from(PLATFORM_BUCKET).remove([filePath]);
-      return NextResponse.json(
+      return adminJson(
         {
           error: saveError.message.includes("platform_settings")
             ? "Run migration 0012_platform_settings.sql in Supabase SQL Editor first."
             : saveError.message,
         },
-        { status: 400 }
+        400
       );
     }
 
-    // Remove previous QR image cleanly after saving new one
     const oldPath = extractBucketObjectPath(existing?.qr_image_url);
     if (oldPath && oldPath !== filePath) {
       await admin.storage.from(PLATFORM_BUCKET).remove([oldPath]);
@@ -257,10 +227,10 @@ export async function POST(request: Request) {
       action: "admin.platform_qr_uploaded",
       entity_type: "platform_settings",
       entity_id: null,
-      meta: { qr_image_url: publicUrl },
+      meta: { qr_image_url: publicUrl, ip: auth.ip },
     });
 
-    return NextResponse.json({
+    return adminJson({
       ok: true,
       settings: {
         upi_id: data.upi_id ?? "",
@@ -272,9 +242,9 @@ export async function POST(request: Request) {
       },
     });
   } catch (err) {
-    return NextResponse.json(
+    return adminJson(
       { error: err instanceof Error ? err.message : "QR upload failed" },
-      { status: 500 }
+      500
     );
   }
 }

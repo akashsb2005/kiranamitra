@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { isEnvConfigured } from "@/lib/utils";
 import { roundMoney } from "@/lib/money";
+import { isAllowedAdminEmail } from "@/lib/auth/admin-guard";
 import { getPlatformPaymentSettings } from "@/lib/platform-settings";
 import {
   AdminClient,
@@ -36,7 +37,7 @@ export default async function AdminPage() {
     .maybeSingle();
 
   // Completely hide Admin Portal from non-admin users (returns standard 404, zero hints/SQL leaked)
-  if (!profile?.is_platform_admin) {
+  if (!profile?.is_platform_admin || !isAllowedAdminEmail(user.email)) {
     notFound();
   }
 
@@ -54,6 +55,7 @@ export default async function AdminPage() {
     { data: iotData },
     { data: auditData },
     pendingRenewalsRes,
+    pendingApprovalsRes,
   ] = await Promise.all([
     admin.from("shops").select("*").order("created_at", { ascending: false }),
     admin.from("shop_members").select("id, shop_id, user_id, role, is_active, created_at"),
@@ -69,6 +71,11 @@ export default async function AdminPage() {
       .from("subscription_payment_proofs")
       .select("id", { count: "exact", head: true })
       .eq("status", "pending"),
+    admin
+      .from("admin_login_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending")
+      .gt("expires_at", new Date().toISOString()),
   ]);
 
   const shops = (shopsData ?? []) as Shop[];
@@ -190,6 +197,7 @@ export default async function AdminPage() {
 
   const paymentSettings = await getPlatformPaymentSettings();
   const initialPendingRenewals = pendingRenewalsRes.error ? 0 : pendingRenewalsRes.count ?? 0;
+  const initialPendingApprovals = pendingApprovalsRes.error ? 0 : pendingApprovalsRes.count ?? 0;
 
   return (
     <AdminClient
@@ -198,6 +206,7 @@ export default async function AdminPage() {
       auditLogs={auditLogs}
       initialPaymentSettings={paymentSettings}
       initialPendingRenewals={initialPendingRenewals}
+      initialPendingApprovals={initialPendingApprovals}
     />
   );
 }
