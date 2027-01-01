@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
   Check,
@@ -8,7 +8,6 @@ import {
   Clock,
   Copy,
   Download,
-  ExternalLink,
   MessageCircle,
   Send,
   ShieldAlert,
@@ -120,41 +119,20 @@ export function PlatformUpiRenewCard({
   const note = `KM-${shopSlug}`;
   const activeQrSrc = qrImageUrl || qrDataUrl;
 
-  // Personal-UPI-safe URI (NO `am=` or `tn=`, literal `@`, `%20` spaces):
-  // GPay / PhonePe block pre-filled `am=` on non-merchant personal UPI IDs with
-  // "Something went wrong. Please try again later". This works on BOTH personal & merchant IDs!
-  const basicUpiUri = useMemo(
-    () =>
-      buildUpiPayUri({
-        upiId: cleanUpiId,
-        payeeName,
-      }),
-    [cleanUpiId, payeeName]
-  );
-
-  // Optional merchant URI (only for verified Business/Merchant UPI IDs)
-  const merchantUpiUri = useMemo(
-    () =>
-      buildUpiPayUri({
-        upiId: cleanUpiId,
-        payeeName,
-        amount: amountInr,
-        orderRef: note,
-        note: `KiranaMitra ${shopSlug}`,
-      }),
-    [cleanUpiId, payeeName, amountInr, note, shopSlug]
-  );
-
   useEffect(() => {
     if (qrImageUrl || !isValidUpiId) {
       setQrDataUrl(null);
       return;
     }
     let active = true;
+    const qrPayload = buildUpiPayUri({
+      upiId: cleanUpiId,
+      payeeName,
+    });
     import("qrcode").then((QRCode) => {
-      QRCode.toDataURL(basicUpiUri, {
+      QRCode.toDataURL(qrPayload, {
         width: 320,
-        margin: 4, // Proper 4-module white quiet zone for reliable camera/GPay scanning
+        margin: 4,
         errorCorrectionLevel: "M",
         color: {
           dark: "#000000",
@@ -167,7 +145,7 @@ export function PlatformUpiRenewCard({
     return () => {
       active = false;
     };
-  }, [basicUpiUri, isValidUpiId, qrImageUrl]);
+  }, [cleanUpiId, isValidUpiId, payeeName, qrImageUrl]);
 
   async function copyText(text: string, type: "id" | "amt") {
     try {
@@ -213,25 +191,25 @@ export function PlatformUpiRenewCard({
     >
       <div className="flex flex-col sm:flex-row sm:items-start gap-4">
         {activeQrSrc && (
-          <div className="mx-auto sm:mx-0 shrink-0 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm text-center">
+          <div className="mx-auto sm:mx-0 shrink-0 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={activeQrSrc}
               alt={`Official UPI QR for ${payeeName}`}
-              className="h-44 w-44 rounded-lg bg-white object-contain"
+              className="mx-auto h-56 w-56 rounded-xl bg-white object-contain"
             />
-            <p className="mt-1 text-[11px] font-bold text-slate-700">
-              Scan &amp; enter <span className="text-teal-700">₹{amountInr}</span>
+            <p className="mt-1.5 text-xs font-extrabold text-slate-800">
+              Scan &amp; pay <span className="text-teal-700">₹{amountInr}</span>
             </p>
             <a
               href={activeQrSrc}
-              download={`kiranamitra-upi-qr.png`}
+              download="kiranamitra-upi-qr.jpg"
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-1.5 inline-flex items-center justify-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-200"
+              className="mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-teal-600 to-teal-700 px-3 py-2.5 text-xs font-extrabold text-white shadow-sm hover:from-teal-500 hover:to-teal-600 active:scale-[0.98] transition-transform"
             >
-              <Download className="h-3 w-3" />
-              Save QR for gallery scan
+              <Download className="h-3.5 w-3.5" />
+              Save QR to Gallery
             </a>
           </div>
         )}
@@ -261,32 +239,45 @@ export function PlatformUpiRenewCard({
             </p>
           </div>
 
-          {/* Primary Zero-Decline Actions: Copy UPI ID & Pay Directly in GPay / PhonePe */}
+          {/* QR Scan & Copy UPI ID Only (no failing direct app links) */}
           <div className="rounded-2xl border border-teal-200 bg-white/95 p-3 space-y-2.5">
             <p className="text-[11px] font-extrabold uppercase tracking-wide text-teal-800">
-              Fastest Way (100% Works on PhonePe · GPay · Paytm)
+              How to Pay (PhonePe · GPay · Paytm · BHIM)
             </p>
-            <div className="flex flex-wrap gap-2">
+            <ol className="text-xs text-slate-700 list-decimal list-inside space-y-1 leading-relaxed">
+              <li>
+                <strong>Scan this QR</strong> from another phone, <strong>or</strong> tap{" "}
+                <strong>Save QR to Gallery</strong> and choose it inside PhonePe / GPay.
+              </li>
+              <li>
+                Enter <strong className="text-slate-900">₹{amountInr}</strong>, add note{" "}
+                <code className="font-mono font-bold text-slate-900">{note}</code>, and complete payment.
+              </li>
+              <li>
+                Upload the payment screenshot below so Admin activates <strong>+30 days</strong>.
+              </li>
+            </ol>
+            <div className="flex flex-wrap gap-2 pt-1">
               {isValidUpiId && (
                 <button
                   type="button"
                   onClick={() => copyText(cleanUpiId, "id")}
-                  className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-teal-600 to-teal-700 px-4 py-3 text-sm font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(15,118,110,0.7)] active:scale-[0.97] transition-transform min-h-[48px] cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-100 active:scale-95 transition-transform min-h-[40px] cursor-pointer"
                 >
                   {copiedId ? (
-                    <Check className="h-4 w-4 text-emerald-200" />
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
                   ) : (
-                    <Copy className="h-4 w-4" />
+                    <Copy className="h-3.5 w-3.5 text-teal-700" />
                   )}
                   <span className="font-mono">
-                    {copiedId ? "UPI ID Copied!" : `Copy ${cleanUpiId}`}
+                    {copiedId ? "Copied!" : `Copy ${cleanUpiId}`}
                   </span>
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => copyText(String(amountInr), "amt")}
-                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-300 bg-white px-3.5 py-3 text-xs font-extrabold text-slate-800 hover:bg-slate-50 active:scale-95 transition-transform min-h-[48px] cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs font-extrabold text-slate-800 hover:bg-slate-100 active:scale-95 transition-transform min-h-[40px] cursor-pointer"
               >
                 {copiedAmt ? (
                   <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -296,43 +287,7 @@ export function PlatformUpiRenewCard({
                 <span>{copiedAmt ? "Copied!" : `Copy ₹${amountInr}`}</span>
               </button>
             </div>
-            <ol className="text-[11px] text-slate-600 list-decimal list-inside space-y-0.5 leading-relaxed">
-              <li>
-                Tap <strong>Copy {cleanUpiId || "UPI ID"}</strong> (or <strong>Save QR</strong> on the left).
-              </li>
-              <li>
-                Open <strong>PhonePe / GPay / Paytm</strong> directly from your phone.
-              </li>
-              <li>
-                Choose <strong>Pay to UPI ID</strong> (paste) or <strong>Scan from Gallery</strong>, pay <strong>₹{amountInr}</strong>, then upload the screenshot below!
-              </li>
-            </ol>
           </div>
-
-          {isValidUpiId && (
-            <div className="space-y-1.5">
-              <p className="text-[11px] text-amber-800 bg-amber-50/90 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed">
-                <strong>Why PhonePe shows &ldquo;declined for security reasons&rdquo;:</strong>{" "}
-                PhonePe blocks app-to-app links to personal UPI IDs. Using{" "}
-                <strong>Copy UPI ID</strong> or <strong>Scan QR from Gallery</strong> above works every time!
-              </p>
-              <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-                <a
-                  href={basicUpiUri}
-                  className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-teal-700 underline"
-                >
-                  <ExternalLink className="h-3 w-3" />
-                  Try direct UPI link (Merchant / GPay)
-                </a>
-                <a
-                  href={merchantUpiUri}
-                  className="font-semibold text-slate-500 hover:text-teal-700 underline"
-                >
-                  Pre-filled ₹{amountInr} link
-                </a>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
