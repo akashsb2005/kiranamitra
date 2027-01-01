@@ -261,56 +261,77 @@ export function PlatformUpiRenewCard({
             </p>
           </div>
 
-          {/* Primary UPI App Button (personal + merchant compatible) */}
-          {isValidUpiId && (
-            <a
-              href={basicUpiUri}
-              className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-teal-600 to-teal-700 px-5 py-3 text-sm font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(15,118,110,0.7)] active:scale-[0.97] transition-transform min-h-[48px]"
-            >
-              <ExternalLink className="h-4 w-4" />
-              <span>Open UPI App · Pay ₹{amountInr}</span>
-            </a>
-          )}
-
-          {/* Copy UPI ID & Amount */}
-          <div className="flex flex-wrap gap-2">
-            {isValidUpiId && (
+          {/* Primary Zero-Decline Actions: Copy UPI ID & Pay Directly in GPay / PhonePe */}
+          <div className="rounded-2xl border border-teal-200 bg-white/95 p-3 space-y-2.5">
+            <p className="text-[11px] font-extrabold uppercase tracking-wide text-teal-800">
+              Fastest Way (100% Works on PhonePe · GPay · Paytm)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {isValidUpiId && (
+                <button
+                  type="button"
+                  onClick={() => copyText(cleanUpiId, "id")}
+                  className="inline-flex flex-1 sm:flex-none items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-teal-600 to-teal-700 px-4 py-3 text-sm font-extrabold text-white shadow-[0_6px_16px_-6px_rgba(15,118,110,0.7)] active:scale-[0.97] transition-transform min-h-[48px] cursor-pointer"
+                >
+                  {copiedId ? (
+                    <Check className="h-4 w-4 text-emerald-200" />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                  <span className="font-mono">
+                    {copiedId ? "UPI ID Copied!" : `Copy ${cleanUpiId}`}
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => copyText(cleanUpiId, "id")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 active:scale-95 transition-transform cursor-pointer"
+                onClick={() => copyText(String(amountInr), "amt")}
+                className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-slate-300 bg-white px-3.5 py-3 text-xs font-extrabold text-slate-800 hover:bg-slate-50 active:scale-95 transition-transform min-h-[48px] cursor-pointer"
               >
-                {copiedId ? (
+                {copiedAmt ? (
                   <Check className="h-3.5 w-3.5 text-emerald-600" />
                 ) : (
                   <Copy className="h-3.5 w-3.5 text-teal-700" />
                 )}
-                <span className="font-mono">{copiedId ? "Copied!" : cleanUpiId}</span>
+                <span>{copiedAmt ? "Copied!" : `Copy ₹${amountInr}`}</span>
               </button>
-            )}
-            <button
-              type="button"
-              onClick={() => copyText(String(amountInr), "amt")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:bg-slate-50 active:scale-95 transition-transform cursor-pointer"
-            >
-              {copiedAmt ? (
-                <Check className="h-3.5 w-3.5 text-emerald-600" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 text-teal-700" />
-              )}
-              <span>{copiedAmt ? "Copied!" : `Copy ₹${amountInr}`}</span>
-            </button>
+            </div>
+            <ol className="text-[11px] text-slate-600 list-decimal list-inside space-y-0.5 leading-relaxed">
+              <li>
+                Tap <strong>Copy {cleanUpiId || "UPI ID"}</strong> (or <strong>Save QR</strong> on the left).
+              </li>
+              <li>
+                Open <strong>PhonePe / GPay / Paytm</strong> directly from your phone.
+              </li>
+              <li>
+                Choose <strong>Pay to UPI ID</strong> (paste) or <strong>Scan from Gallery</strong>, pay <strong>₹{amountInr}</strong>, then upload the screenshot below!
+              </li>
+            </ol>
           </div>
 
           {isValidUpiId && (
-            <p className="text-[11px] text-slate-500">
-              Using a Business/Merchant UPI app?{" "}
-              <a href={merchantUpiUri} className="font-bold text-teal-700 underline">
-                Try pre-filled ₹{amountInr} link
-              </a>
-              . If a UPI app says &ldquo;something went wrong&rdquo;, scan the official QR
-              or copy the UPI ID and pay directly in GPay/PhonePe.
-            </p>
+            <div className="space-y-1.5">
+              <p className="text-[11px] text-amber-800 bg-amber-50/90 border border-amber-200 rounded-xl px-3 py-2 leading-relaxed">
+                <strong>Why PhonePe shows &ldquo;declined for security reasons&rdquo;:</strong>{" "}
+                PhonePe blocks app-to-app links to personal UPI IDs. Using{" "}
+                <strong>Copy UPI ID</strong> or <strong>Scan QR from Gallery</strong> above works every time!
+              </p>
+              <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                <a
+                  href={basicUpiUri}
+                  className="inline-flex items-center gap-1 font-bold text-slate-600 hover:text-teal-700 underline"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  Try direct UPI link (Merchant / GPay)
+                </a>
+                <a
+                  href={merchantUpiUri}
+                  className="font-semibold text-slate-500 hover:text-teal-700 underline"
+                >
+                  Pre-filled ₹{amountInr} link
+                </a>
+              </div>
+            </div>
           )}
         </div>
       </div>
