@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>KiranaMitra — Mobile &amp; Laptop Quick Start Guide</title>
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 794px; height: 1123px; overflow: hidden;
+    font-family: "Nirmala UI", "Segoe UI", system-ui, sans-serif;
+    background: #ffffff; color: #0f172a;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page {
+    width: 794px; height: 1123px;
+    display: flex; flex-direction: column;
+    background: linear-gradient(180deg, #f8fafc 0%, #ffffff 35%, #f0fdfa 100%);
+  }
+  .hero {
+    background:
+      radial-gradient(circle at 86% 18%, rgba(251, 191, 36, 0.34), transparent 38%),
+      linear-gradient(135deg, #0f172a 0%, #0f766e 60%, #1e1b4b 100%);
+    color: #fff; padding: 24px 32px 22px;
+    border-bottom: 5px solid #fbbf24;
+  }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .logo {
+    width: 46px; height: 46px; border-radius: 13px;
+    background: linear-gradient(135deg, #fde047, #f59e0b);
+    color: #0f172a; font-size: 25px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .btitle { font-size: 25px; font-weight: 900; }
+  .bsub { font-size: 12.5px; color: #99f6e4; font-weight: 700; }
+  .pill {
+    background: #fef3c7; color: #78350f; border: 2px solid #f59e0b;
+    padding: 6px 14px; border-radius: 999px; font-size: 11px; font-weight: 900; text-align: center;
+  }
+  .hero h1 { font-size: 24px; font-weight: 900; line-height: 1.18; }
+  .hero p { font-size: 13.5px; color: #fde68a; font-weight: 700; margin-top: 5px; }
+
+  .devices {
+    margin: 18px 32px 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+  }
+  .dcard {
+    border-radius: 20px; padding: 16px 18px; background: #fff;
+    border: 2.5px solid #0f766e;
+    box-shadow: 0 12px 26px -18px rgba(15, 118, 110, 0.55);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .dcard.pc {
+    border-color: #312e81;
+    box-shadow: 0 12px 26px -18px rgba(49, 46, 129, 0.5);
+  }
+  .dhead {
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .dbadge {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    font-size: 10px; font-weight: 900; text-transform: uppercase;
+    background: #ccfbf1; color: #0f766e;
+  }
+  .dcard.pc .dbadge { background: #e0e7ff; color: #312e81; }
+  .dicon { font-size: 26px; }
+  .dtitle { font-size: 17px; font-weight: 900; color: #0f172a; line-height: 1.2; }
+  .dkn { font-size: 12px; font-weight: 800; color: #0f766e; }
+  .dcard.pc .dkn { color: #312e81; }
+  .qrwrap {
+    display: flex; align-items: center; gap: 12px;
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 9px;
+  }
+  .qrwrap img { width: 104px; height: 104px; border-radius: 8px; background: #fff; flex-shrink: 0; }
+  .qinfo { font-size: 10.2px; color: #334155; line-height: 1.38; font-weight: 700; }
+  .qinfo .url { font-family: Consolas, monospace; font-size: 9.2px; color: #0f172a; margin-top: 4px; font-weight: 800; }
+  .steps {
+    font-size: 11.2px; line-height: 1.48; color: #334155;
+    list-style: none; display: flex; flex-direction: column; gap: 5px;
+  }
+  .steps li {
+    padding: 5.5px 9px; border-radius: 9px; background: #f1f5f9; font-weight: 700;
+  }
+  .note-safe {
+    font-size: 9.8px; line-height: 1.35; padding: 8px 10px; border-radius: 10px;
+    background: #ecfdf5; border: 1.5px solid #34d399; color: #064e3b; font-weight: 700;
+  }
+  .dcard.pc .note-safe {
+    background: #eef2ff; border-color: #818cf8; color: #1e1b4b;
+  }
+
+  /* VIDEO GUIDE CARD */
+  .video-card {
+    margin: 14px 32px 0;
+    background: linear-gradient(90deg, #fffbeb 0%, #fef3c7 100%);
+    border: 2px solid #f59e0b; border-radius: 18px;
+    padding: 12px 16px; display: flex; align-items: center; gap: 14px;
+  }
+  .video-card img { width: 88px; height: 88px; border-radius: 10px; border: 1px solid #fcd34d; background: #fff; flex-shrink: 0; }
+  .vtitle { font-size: 15.5px; font-weight: 900; color: #78350f; }
+  .vkn { font-size: 12px; font-weight: 800; color: #92400e; margin-top: 2px; }
+  .vdesc { font-size: 10.6px; color: #451a03; margin-top: 4px; line-height: 1.35; font-weight: 600; }
+  .vurl { font-family: Consolas, monospace; font-size: 10px; font-weight: 900; color: #0f172a; margin-top: 3px; }
+
+  /* OFFER ROW */
+  .offer-row {
+    margin: 14px 32px 0;
+    background: linear-gradient(135deg, #3b0764 0%, #581c87 60%, #1e1b4b 100%);
+    border: 2px solid #c084fc; border-radius: 18px;
+    padding: 13px 18px; color: #fff;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; text-align: center;
+  }
+  .opill {
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 12px; padding: 8px 6px;
+  }
+  .opill.gold { background: rgba(251,191,36,0.24); border-color: #fbbf24; }
+  .obig { font-size: 16px; font-weight: 900; color: #fde047; }
+  .osmall { font-size: 9.5px; font-weight: 700; color: #f3e8ff; margin-top: 2px; line-height: 1.25; }
+
+  /* KEY FEATURES SUMMARY */
+  .highlights {
+    margin: 14px 32px 0;
+    background: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 16px;
+    padding: 11px 16px;
+  }
+  .htitle { font-size: 11px; font-weight: 900; text-transform: uppercase; color: #0f766e; letter-spacing: 0.6px; margin-bottom: 6px; }
+  .hgrid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; font-size: 10.5px; font-weight: 700; color: #1e293b;
+  }
+  .hgrid div { background: #f8fafc; border-radius: 8px; padding: 5px 8px; border: 1px solid #e2e8f0; }
+
+  .footer {
+    margin-top: auto; background: #0f172a; color: #e2e8f0;
+    padding: 13px 32px; display: flex; justify-content: space-between; align-items: center;
+    border-top: 4px solid #14b8a6; font-size: 10.5px; line-height: 1.45;
+  }
+  .footer strong { color: #fde68a; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hero">
+    <div class="top">
+      <div class="brand">
+        <div class="logo">ಕ</div>
+        <div>
+          <div class="btitle">KiranaMitra</div>
+          <div class="bsub">ಕಿರಾಣಿಮಿತ್ರ · Mobile &amp; Laptop Smart Shop App</div>
+        </div>
+      </div>
+      <div class="pill">3-DAY FREE TRIAL<br />3 ದಿನ ಉಚಿತ!</div>
+    </div>
+    <h1>Start on Mobile OR Laptop — Choose What Suits Your Shop!</h1>
+    <p>ಮೊಬೈಲ್ (Android APK) ಅಥವಾ ಲ್ಯಾಪ್‌ಟಾಪ್ / iPhone (ವೆಬ್‌ಸೈಟ್) — ನಿಮ್ಮ ಅನುಕೂಲದಂತೆ ಬಳಸಿ!</p>
+  </header>
+
+  <section class="devices">
+    <!-- MOBILE / ANDROID -->
+    <div class="dcard">
+      <div class="dhead">
+        <span class="dbadge">Option 1 · For Android Phones</span>
+        <span class="dicon">📱</span>
+      </div>
+      <div>
+        <div class="dtitle">Android App (APK)</div>
+        <div class="dkn">ಆಂಡ್ರಾಯ್ಡ್ ಫೋನ್‌ನಲ್ಲಿ ಬಳಸಲು</div>
+      </div>
+      <div class="qrwrap">
+        <img src="data:image/png;base64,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" alt="Scan for Android APK" />
+        <div class="qinfo">
+          Scan with your phone camera to download the official Android APK (3.6 MB) or open Chrome App:
+          <div class="url">kiranamitra-omega.vercel.app<br />/download</div>
+        </div>
+      </div>
+      <ul class="steps">
+        <li>1. Tap <strong>Download Android APK (3.6 MB)</strong></li>
+        <li>2. If Chrome asks, tap <strong>Download anyway</strong></li>
+        <li>3. Turn ON <strong>Allow from this source</strong> → <strong>Install</strong></li>
+        <li>4. Switch to <strong>ಕನ್ನಡ / English</strong> &amp; allow notifications!</li>
+      </ul>
+      <div class="note-safe">
+        <strong>Zero-Warning Tip:</strong> Don&apos;t want the APK popup? On the same page, tap <em>Open App</em> → Chrome <strong>⋮ → Add to Home Screen</strong>!
+      </div>
+    </div>
+
+    <!-- LAPTOP / PC / IPHONE -->
+    <div class="dcard pc">
+      <div class="dhead">
+        <span class="dbadge">Option 2 · Laptop / PC / iPhone</span>
+        <span class="dicon">💻</span>
+      </div>
+      <div>
+        <div class="dtitle">Direct Website (No Download)</div>
+        <div class="dkn">ಲ್ಯಾಪ್‌ಟಾಪ್ / ಕಂಪ್ಯೂಟರ್ / iPhone</div>
+      </div>
+      <div class="qrwrap">
+        <img src="data:image/png;base64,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" alt="Scan for Website Signup" />
+        <div class="qinfo">
+          No installation needed! Open in Chrome, Edge, or Safari — works smoothly with keyboard &amp; mouse:
+          <div class="url">kiranamitra-omega.vercel.app<br />/login?mode=signup</div>
+        </div>
+      </div>
+      <ul class="steps">
+        <li>1. Open link in <strong>Chrome / Edge / Safari</strong></li>
+        <li>2. Tap <strong>Sign Up</strong> → Name, Email &amp; Password</li>
+        <li>3. Press <strong>Ctrl + D</strong> (PC) or <strong>Share → Add to Home</strong> (iPhone)</li>
+        <li>4. Plug in any <strong>USB barcode scanner &amp; printer</strong>!</li>
+      </ul>
+      <div class="note-safe">
+        <strong>Real-Time Sync:</strong> Use your <strong>Laptop</strong> at the counter AND your <strong>Mobile</strong> outside — all bills, stock &amp; orders sync live!
+      </div>
+    </div>
+  </section>
+
+  <!-- KANNADA VIDEO GUIDE -->
+  <section class="video-card">
+    <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUAAAAFACAYAAADNkKWqAAAAAklEQVR4AewaftIAAAjqSURBVO3Bwa0Exw1F0Sdi9oyJATEaBsSYGIEsQAvBC6PLQLn/fPOe88effxEALGQCgKVMALCUCQCWMgHAUiYAWMoEAEuZAGApEwAsZQKApUwAsJQJAJYyAcBSJgBYygQAS5kAYCkTACxlAoClTACwlAkAlvrosgoX/pE9eluF60T26EmF66bs0TeqcP2E7NGTChf+kT26xQQAS5kAYCkTACxlAoClTACwlAkAljIBwFImAFjKBABLffRDske/WYXrW2WPTlS43lbhuiV7dEv26KYK19uyR79ZhettJgBYygQAS5kAYCkTACxlAoClTACwlAkAljIBwFIffbEK19uyR2+rcJ3IHr0te3RThQs/q8L1tuzRNzIBwFImAFjKBABLmQBgKRMALGUCgKVMALCUCQCWMgHAUh/h16hwncgeva3C9bYK1y3ZoxMVrhPZI3w/EwAsZQKApUwAsJQJAJYyAcBSJgBYygQAS5kAYCkTACz1EXBB9uhtFa4T2aMnFa6bKlwnskf4OSYAWMoEAEuZAGApEwAsZQKApUwAsJQJAJYyAcBSH32x7BH+d7JHTypcJ7JHJypct2SPTlS4nmSPbqpwfavsEf5mAoClTACwlAkAljIBwFImAFjKBABLmQBgKRMALGUCgKU++iEVLvx3skcnKlwnskffKHt0osJ1Inv0pMJ1Inv0rSpc+O+YAGApEwAsZQKApUwAsJQJAJYyAcBSJgBYygQAS5kAYKmPLsseAf9J9uhJhetE9uiW7NGJCtfbskf43zABwFImAFjKBABLmQBgKRMALGUCgKVMALCUCQCW+uPPv+iiCteJ7NGTCtdvlz26pcL1tuzRiQrXb5Y9OlHhOpE9uqXC9dtlj76RCQCWMgHAUiYAWMoEAEuZAGApEwAsZQKApUwAsJQJAJb6aJHs0QbZoxMVricVrhPZo7dVuE5kj55UuG6qcP1m2aO3VbhOZI9uMQHAUiYAWMoEAEuZAGApEwAsZQKApUwAsJQJAJYyAcBSH/2QCteT7NHbKlw3ZY9uyR69LXt0U4XrN8senahwncgePalwbZA9epsJAJYyAcBSJgBYygQAS5kAYCkTACxlAoClTACwlAkAlvroi1W4vlX26ESF60n26FtVuE5kj96WPbole/QTKly3ZI9OVLieVLhOZI9OVLieZI/eZgKApUwAsJQJAJYyAcBSJgBYygQAS5kAYCkTACz10Q/JHj2pcN2UPbqlwnVLhetE9uhEhetE9uiWCte3qnC9LXv0rbJHTypcJypcJ7JH38gEAEuZAGApEwAsZQKApUwAsJQJAJYyAcBSJgBYygQAS/3x51/0AypcT7JHN1W4nmSP8I8K103Zo1sqXN8qe3SiwvWNskdvq3CdyB7dYgKApUwAsJQJAJYyAcBSJgBYygQAS5kAYCkTACxlAoClPvpiFa4T2aO3VbhOZI+eVLhOZI9OVLhuyR7dVOG6JXt0osL1JHt0U4XrluzR2ypcN2WPnmSP3mYCgKVMALCUCQCWMgHAUiYAWMoEAEuZAGApEwAs9dH/gQrX27JHt2SPTlS4TmSPbqlwncge3ZI9OlHhOpE9elLhOpE9OpE9+lYVrifZo5sqXE+yR28zAcBSJgBYygQAS5kAYCkTACxlAoClTACwlAkAljIBwFIfXVbhuiV7dFOF65YK14ns0ZMK14ns0YkK19sqXG/LHp2ocD3JHv12Fa4T2aMnFa6bskffyAQAS5kAYCkTACxlAoClTACwlAkAljIBwFImAFjKBABLffRDskdPKlzfKnt0osL1JHt0osL1tuzRiQrXiezR27JHt1S4frsK15Ps0YkK1y0VrhPZo1tMALCUCQCWMgHAUiYAWMoEAEuZAGApEwAsZQKApT5aJHt0S4XrlgrXiezRTRWut1W4bskenahwPckencgeva3CtUH26G0mAFjKBABLmQBgKRMALGUCgKVMALCUCQCWMgHAUiYAWOoj/JsK14ns0YkK1y0VrhPZoxPZoycVrhPZoxMVrlsqXCeyR08qXDdlj27JHn2r7NGJCteT7NHbTACwlAkAljIBwFImAFjKBABLmQBgKRMALGUCgKVMALDUR4tUuJ5kj05UuE5kj55UuE5kj96WPbope/S2CteT7NFNFa7fLHt0osJ1S4XrRPboFhMALGUCgKVMALCUCQCWMgHAUiYAWMoEAEuZAGApEwAs9ceffxF+VIXrW2WPTlS4TmSPbqlwncgePalw/YTs0dsqXL9Z9ugWEwAsZQKApUwAsJQJAJYyAcBSJgBYygQAS5kAYKmPLqtw4R/ZoyfZo5sqXN+qwvWNskcnKlxvq3CdyB59q+zRNzIBwFImAFjKBABLmQBgKRMALGUCgKVMALCUCQCWMgHAUh/9kOzRb1bhuqXCdSJ7dCJ7dKLC9bbs0ZMKF/6RPXpb9mgDEwAsZQKApUwAsJQJAJYyAcBSJgBYygQAS5kAYCkTACz10RercL0te/TbVbhOZI+eVLhOZI9OVLhuyR6dqHA9yR6dyB6dqHCdqHD9ZhWut2WPbjEBwFImAFjKBABLmQBgKRMALGUCgKVMALCUCQCW+gj/d7JHt2SPTlS4TmSPbqlwncgevS179JtVuDYwAcBSJgBYygQAS5kAYCkTACxlAoClTACwlAkAljIBwFIf4deocN2UPfpGFa6bKlxvyx6dqHDhb9mjt5kAYCkTACxlAoClTACwlAkAljIBwFImAFjKBABLmQBgqY++WPZog+zRTRWuWypcb8seva3CdVOF61tlj55UuE5kj05UuL6RCQCWMgHAUiYAWMoEAEuZAGApEwAsZQKApUwAsNRHP6TChb9VuE5kj05kj05UuG7JHp2ocN2SPTpR4XqSPTpR4TqRPfrNskcnKlwnskffyAQAS5kAYCkTACxlAoClTACwlAkAljIBwFImAFjKBABL/fHnXwQAC5kAYCkTACxlAoClTACwlAkAljIBwFImAFjKBABLmQBgKRMALGUCgKVMALCUCQCWMgHAUiYAWMoEAEuZAGApEwAs9S9nch8WWOwAOwAAAABJRU5ErkJggg==" alt="Scan for Kannada Demo Video" />
+    <div>
+      <div class="vtitle">▶ Watch Complete Training Video (English + ಕನ್ನಡ)</div>
+      <div class="vkn">ಪೂರ್ಣ ತರಬೇತಿ ವೀಡಿಯೋ — APK ಡೌನ್‌ಲೋಡ್‌ನಿಂದ ಪ್ರತಿ ಬಟನ್ ವಿವರ!</div>
+      <div class="vdesc">
+        Step-by-step 9-minute HD video with clear Kannada voiceover &amp; subtitles. Downloadable MP4 inside — easy to forward on WhatsApp to staff or friends!
+      </div>
+      <div class="vurl">https://kiranamitra-omega.vercel.app/demo</div>
+    </div>
+  </section>
+
+  <!-- PRICING + REFER & EARN -->
+  <section class="offer-row">
+    <div class="opill">
+      <div class="obig">₹199/mo</div>
+      <div class="osmall">Only ₹6/day<br />ಚಹಾಗಿಂತ ಕಡಿಮೆ!</div>
+    </div>
+    <div class="opill gold">
+      <div class="obig">₹50 OFF</div>
+      <div class="osmall">Per 1 Paid Referral<br />(Pay only ₹149)</div>
+    </div>
+    <div class="opill gold">
+      <div class="obig">1 MO FREE</div>
+      <div class="osmall">4 Paid Referrals<br />(Pay ₹0!)</div>
+    </div>
+    <div class="opill">
+      <div class="obig">5 DAYS</div>
+      <div class="osmall">Friend&apos;s Free Trial<br />(+2 Extra Days!)</div>
+    </div>
+  </section>
+
+  <!-- HIGHLIGHTS -->
+  <section class="highlights">
+    <div class="htitle">Works for 16+ Retail &amp; Wholesale Shop Types · ಎಲ್ಲಾ ಅಂಗಡಿಗಳಿಗೂ ಸೂಕ್ತ</div>
+    <div class="hgrid">
+      <div>✓ Offline Billing &amp; Loose Weight</div>
+      <div>✓ 2 Buying Prices (FIFO Stock)</div>
+      <div>✓ Customer QR + Phone Orders</div>
+      <div>✓ Dual Bills (Private Profit!)</div>
+      <div>✓ Udhaar 360° &amp; WA Reminders</div>
+      <div>✓ Closed-App Order Ring Alert</div>
+      <div>✓ Loss Alerts &amp; CSV Reports</div>
+      <div>✓ Multi-Staff Logins (Live Sync)</div>
+      <div>✓ 10 Live 3D Themes + QR Poster</div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div>
+      <strong>100% Safe to Forward · Share this guide with every shop owner you know!</strong><br />
+      No credit card · Zero data loss · Cancel anytime
+    </div>
+    <div style="text-align:right; color:#99f6e4; font-weight:800;">
+      kiranamitra-omega.vercel.app<br />
+      Android · iPhone · Laptop · PC
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>
