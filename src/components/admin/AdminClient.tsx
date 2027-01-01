@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { formatINR } from "@/lib/money";
 import { PlatformPaymentPanel } from "@/components/admin/PlatformPaymentPanel";
+import { RenewalsPanel } from "@/components/admin/RenewalsPanel";
 import type { PlatformPaymentSettings } from "@/lib/platform-settings";
 import type { Shop } from "@/types/database";
 
@@ -83,14 +84,17 @@ export function AdminClient({
   allUsers,
   auditLogs,
   initialPaymentSettings,
+  initialPendingRenewals = 0,
 }: {
   initialShops: AdminShopDetail[];
   allUsers: AdminUserRow[];
   auditLogs: AdminAuditRow[];
   initialPaymentSettings: PlatformPaymentSettings;
+  initialPendingRenewals?: number;
 }) {
   const [shops, setShops] = useState<AdminShopDetail[]>(initialShops);
-  const [tab, setTab] = useState<"shops" | "users" | "payments" | "audit">("shops");
+  const [tab, setTab] = useState<"shops" | "renewals" | "users" | "payments" | "audit">("shops");
+  const [pendingRenewals, setPendingRenewals] = useState(initialPendingRenewals);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "trialing" | "unpaid">("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -230,7 +234,7 @@ export function AdminClient({
           <div className="card-3d-dark rounded-2xl p-3.5">
             <Clock className="h-4 w-4 text-cyan-300" />
             <p className="mt-2 text-2xl font-extrabold text-cyan-300">{counts.trialing}</p>
-            <p className="text-[11px] text-slate-400">10m Trial</p>
+            <p className="text-[11px] text-slate-400">3d Trial</p>
           </div>
           <div className="card-3d-dark rounded-2xl p-3.5">
             <Activity className="h-4 w-4 text-rose-400" />
@@ -254,6 +258,7 @@ export function AdminClient({
             {(
               [
                 ["shops", `Shops (${shops.length})`],
+                ["renewals", pendingRenewals > 0 ? `Renewals (${pendingRenewals} new)` : "Renewals"],
                 ["users", `All Logins (${allUsers.length})`],
                 ["payments", "Payment QR"],
                 ["audit", `Audit Logs (${auditLogs.length})`],
@@ -266,6 +271,8 @@ export function AdminClient({
                 className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                   tab === k
                     ? "bg-teal-500 text-slate-950"
+                    : k === "renewals" && pendingRenewals > 0
+                    ? "bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:bg-amber-500/30"
                     : "bg-slate-800/70 text-slate-300 hover:bg-slate-700/70"
                 }`}
               >
@@ -421,6 +428,20 @@ export function AdminClient({
               </table>
             </div>
           </div>
+        )}
+
+        {/* TAB: RENEWAL SCREENSHOTS */}
+        {tab === "renewals" && (
+          <RenewalsPanel
+            onPendingCountChange={setPendingRenewals}
+            onShopActivated={(updatedShop) => {
+              setShops((prev) =>
+                prev.map((item) =>
+                  item.shop.id === updatedShop.id ? { ...item, shop: updatedShop } : item
+                )
+              );
+            }}
+          />
         )}
 
         {/* TAB 2: ALL LOGINS / USERS */}

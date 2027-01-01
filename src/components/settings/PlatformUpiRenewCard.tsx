@@ -4,15 +4,31 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   Check,
+  CheckCircle2,
+  Clock,
   Copy,
   Download,
   ExternalLink,
   MessageCircle,
+  Send,
   ShieldAlert,
+  Upload,
+  XCircle,
 } from "lucide-react";
 import { buildUpiPayUri } from "@/lib/payments/manual-upi";
 
+interface RenewalProofItem {
+  id: string;
+  amount_inr: number;
+  utr_ref: string | null;
+  status: "pending" | "approved" | "rejected";
+  admin_note: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
 interface PlatformUpiRenewCardProps {
+  shopId: string;
   upiId: string;
   payeeName: string;
   amountInr: number;
@@ -25,6 +41,7 @@ interface PlatformUpiRenewCardProps {
 }
 
 export function PlatformUpiRenewCard({
+  shopId,
   upiId,
   payeeName,
   amountInr,
@@ -38,6 +55,65 @@ export function PlatformUpiRenewCard({
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState(false);
   const [copiedAmt, setCopiedAmt] = useState(false);
+  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [proofPreview, setProofPreview] = useState<string | null>(null);
+  const [utrRef, setUtrRef] = useState("");
+  const [uploadingProof, setUploadingProof] = useState(false);
+  const [proofMsg, setProofMsg] = useState<string | null>(null);
+  const [proofErr, setProofErr] = useState<string | null>(null);
+  const [recentProofs, setRecentProofs] = useState<RenewalProofItem[]>([]);
+
+  useEffect(() => {
+    fetch(`/api/subscription/proof?shop_id=${encodeURIComponent(shopId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.ok && Array.isArray(d.proofs)) {
+          setRecentProofs(d.proofs);
+        }
+      })
+      .catch(() => {});
+  }, [shopId]);
+
+  useEffect(() => {
+    if (!proofFile) {
+      setProofPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(proofFile);
+    setProofPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [proofFile]);
+
+  async function handleSubmitProof(e: React.FormEvent) {
+    e.preventDefault();
+    setProofErr(null);
+    setProofMsg(null);
+    if (!proofFile) {
+      setProofErr("Please select your payment screenshot first.");
+      return;
+    }
+    setUploadingProof(true);
+    try {
+      const fd = new FormData();
+      fd.append("shop_id", shopId);
+      fd.append("file", proofFile);
+      if (utrRef.trim()) fd.append("utr_ref", utrRef.trim());
+      const res = await fetch("/api/subscription/proof", {
+        method: "POST",
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not upload screenshot");
+      setRecentProofs((prev) => [data.proof as RenewalProofItem, ...prev.slice(0, 4)]);
+      setProofFile(null);
+      setUtrRef("");
+      setProofMsg("Screenshot sent directly to Admin! Your plan will be activated (+30 days) once verified.");
+    } catch (err) {
+      setProofErr(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setUploadingProof(false);
+    }
+  }
 
   const cleanUpiId = upiId.trim().replace(/\s+/g, "");
   const isValidUpiId = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+$/.test(cleanUpiId);
@@ -239,15 +315,152 @@ export function PlatformUpiRenewCard({
         </div>
       </div>
 
+      {/* In-App Private Screenshot Upload (goes straight to Platform Admin Portal) */}
+      <form
+        onSubmit={handleSubmitProof}
+        className="rounded-2xl border border-teal-200 bg-white p-3.5 sm:p-4 space-y-3"
+      >
+        <div className="flex items-start justify-between gap-2 flex-wrap">
+          <div>
+            <p className="text-sm font-extrabold text-slate-900">
+              Send Payment Screenshot to Admin
+            </p>
+            <p className="text-[11px] text-slate-600">
+              After paying ₹{amountInr}, upload your GPay / PhonePe / Paytm screenshot here. Only Platform Admin can see it.
+            </p>
+          </div>
+        </div>
+
+        {proofErr && (
+          <p className="rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-700">
+            {proofErr}
+          </p>
+        )}
+        {proofMsg && (
+          <p className="flex items-center gap-1.5 rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-800">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{proofMsg}</span>
+          </p>
+        )}
+
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <input
+            value={utrRef}
+            onChange={(e) => setUtrRef(e.target.value)}
+            placeholder="UTR / Transaction Ref (optional)"
+            maxLength={80}
+            className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2.5 text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:border-teal-600 focus:outline-none min-h-[44px]"
+          />
+          <label className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-teal-400 bg-teal-50/70 px-3 py-2.5 text-xs font-extrabold text-teal-900 hover:bg-teal-100/70 min-h-[44px]">
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(e) => {
+                setProofFile(e.target.files?.[0] ?? null);
+                setProofErr(null);
+                setProofMsg(null);
+              }}
+              className="hidden"
+            />
+            <Upload className="h-4 w-4 shrink-0" />
+            <span className="truncate">
+              {proofFile ? proofFile.name : "Choose Payment Screenshot"}
+            </span>
+          </label>
+        </div>
+
+        {proofPreview && (
+          <div className="flex items-center gap-3 rounded-xl bg-slate-50 border border-slate-200 p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={proofPreview}
+              alt="Payment screenshot preview"
+              className="h-16 w-16 rounded-lg object-cover border border-slate-300 shrink-0"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="text-xs font-bold text-slate-800 truncate">{proofFile?.name}</p>
+              <p className="text-[11px] text-slate-500">
+                Ready to send privately to Admin for ₹{amountInr} verification.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setProofFile(null)}
+              className="text-xs font-bold text-rose-600 px-2 py-1 cursor-pointer"
+            >
+              Remove
+            </button>
+          </div>
+        )}
+
+        <button
+          type="submit"
+          disabled={uploadingProof || !proofFile}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-teal-600 to-teal-700 px-4 py-3 text-sm font-extrabold text-white shadow-sm disabled:opacity-50 active:scale-[0.98] transition-transform min-h-[48px] cursor-pointer"
+        >
+          <Send className="h-4 w-4" />
+          <span>{uploadingProof ? "Sending Screenshot..." : "Send Screenshot to Admin"}</span>
+        </button>
+
+        {recentProofs.length > 0 && (
+          <div className="space-y-1.5 pt-2 border-t border-slate-100">
+            <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
+              Your Recent Renewal Proofs
+            </p>
+            {recentProofs.slice(0, 3).map((p) => (
+              <div
+                key={p.id}
+                className={`flex items-start justify-between gap-2 rounded-xl px-3 py-2 text-[11px] border ${
+                  p.status === "approved"
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                    : p.status === "rejected"
+                    ? "bg-rose-50 border-rose-200 text-rose-900"
+                    : "bg-amber-50 border-amber-200 text-amber-900"
+                }`}
+              >
+                <div className="flex items-start gap-1.5 min-w-0">
+                  {p.status === "approved" ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5 text-emerald-600" />
+                  ) : p.status === "rejected" ? (
+                    <XCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-rose-600" />
+                  ) : (
+                    <Clock className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-bold">
+                      ₹{p.amount_inr} ·{" "}
+                      {p.status === "approved"
+                        ? "Approved (+30 days active)"
+                        : p.status === "rejected"
+                        ? "Rejected"
+                        : "Waiting for Admin Verification"}
+                    </p>
+                    {p.utr_ref && (
+                      <p className="font-mono text-[10px] opacity-80">UTR: {p.utr_ref}</p>
+                    )}
+                    {p.admin_note && (
+                      <p className="text-[10px] font-semibold mt-0.5">Note: {p.admin_note}</p>
+                    )}
+                  </div>
+                </div>
+                <span className="text-[10px] opacity-75 shrink-0">
+                  {new Date(p.created_at).toLocaleDateString("en-IN")}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+      </form>
+
       {waHref && (
         <a
           href={waHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 px-4 py-3 text-sm font-extrabold text-white shadow-sm active:scale-[0.98] transition-transform min-h-[48px]"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm active:scale-[0.98] transition-transform min-h-[44px]"
         >
           <MessageCircle className="h-4 w-4" />
-          <span>I Paid — Send Screenshot on WhatsApp</span>
+          <span>Also Send on WhatsApp (Optional)</span>
         </a>
       )}
 

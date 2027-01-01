@@ -53,6 +53,7 @@ export default async function AdminPage() {
     { data: customersData },
     { data: iotData },
     { data: auditData },
+    pendingRenewalsRes,
   ] = await Promise.all([
     admin.from("shops").select("*").order("created_at", { ascending: false }),
     admin.from("shop_members").select("id, shop_id, user_id, role, is_active, created_at"),
@@ -64,6 +65,10 @@ export default async function AdminPage() {
     admin.from("customers").select("shop_id, udhaar_balance"),
     admin.from("iot_devices").select("shop_id, is_active"),
     admin.from("audit_logs").select("*").order("created_at", { ascending: false }).limit(50),
+    admin
+      .from("subscription_payment_proofs")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending"),
   ]);
 
   const shops = (shopsData ?? []) as Shop[];
@@ -184,6 +189,7 @@ export default async function AdminPage() {
   }));
 
   const paymentSettings = await getPlatformPaymentSettings();
+  const initialPendingRenewals = pendingRenewalsRes.error ? 0 : pendingRenewalsRes.count ?? 0;
 
   return (
     <AdminClient
@@ -191,6 +197,7 @@ export default async function AdminPage() {
       allUsers={allUsers}
       auditLogs={auditLogs}
       initialPaymentSettings={paymentSettings}
+      initialPendingRenewals={initialPendingRenewals}
     />
   );
 }

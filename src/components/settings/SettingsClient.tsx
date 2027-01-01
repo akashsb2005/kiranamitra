@@ -59,6 +59,7 @@ export function SettingsClient({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [subscribing, setSubscribing] = useState(false);
+  const [showEarlyRenew, setShowEarlyRenew] = useState(false);
   const [notifStatus, setNotifStatus] = useState<"unknown" | "granted" | "default" | "denied">("unknown");
   const [notifMsg, setNotifMsg] = useState<string | null>(null);
   const [pushDiag, setPushDiag] = useState<{
@@ -673,8 +674,22 @@ export function SettingsClient({
 
         {isOwner &&
           (platformUpiId.trim() !== "" || Boolean(platformQrUrl)) &&
-          (shop.subscription_status !== "active" || !isWritable) && (
+          shop.subscription_status === "active" &&
+          isWritable && (
+            <button
+              type="button"
+              onClick={() => setShowEarlyRenew((v) => !v)}
+              className="rounded-xl border border-teal-300 bg-teal-50 px-3.5 py-2 text-xs font-extrabold text-teal-800 hover:bg-teal-100 cursor-pointer"
+            >
+              {showEarlyRenew ? "Hide Renewal QR" : "Renew Early / Send Payment Screenshot"}
+            </button>
+          )}
+
+        {isOwner &&
+          (platformUpiId.trim() !== "" || Boolean(platformQrUrl)) &&
+          (shop.subscription_status !== "active" || !isWritable || showEarlyRenew) && (
             <PlatformUpiRenewCard
+              shopId={shop.id}
               upiId={platformUpiId.trim()}
               payeeName={platformUpiName}
               amountInr={subscriptionPriceInr}
